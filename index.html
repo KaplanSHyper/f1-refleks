@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <!-- iOS Tam Ekran PWA ve Dokunmatik Optimizasyon Etiketleri -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="F1 Refleks">
+    <meta name="theme-color" content="#0b0c10">
+    
+    <title>F1 Lights Out | Refleks Testi</title>
+
+    <!-- Google Fonts: Yarış Telemetrisi ve Modern Tipografi -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* Temel Sıfırlama ve iOS Dokunmatik Gecikme Önleme */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        :root {
+            --bg-dark: #0a0b0e;
+            --carbon-1: #12141a;
+            --carbon-2: #181b23;
+            --f1-red: #e10600;
+            --f1-red-glow: rgba(225, 6, 0, 0.75);
+            --f1-green: #00e676;
+            --f1-amber: #ffab00;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --border-subtle: rgba(255, 255, 255, 0.09);
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            /* Karbon Fiber / Asfalt Dokusu */
+            background-image: 
+                radial-gradient(circle at 50% 25%, rgba(225, 6, 0, 0.08) 0%, transparent 60%),
+                linear-gradient(45deg, #0d0f14 25%, transparent 25%), 
+                linear-gradient(-45deg, #0d0f14 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #0d0f14 75%), 
+                linear-gradient(-45deg, transparent 75%, #0d0f14 75%);
+            background-size: 100% 100%, 16px 16px, 16px 16px, 16px 16px, 16px 16px;
+            background-position: 0 0, 0 0, 0 8px, 8px -8px, -8px 0;
+        }
+
+        /* Ana Kapsayıcı (iPhone Çentik / Dynamic Island Uyumlu) */
+        #app {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            width: 100%;
+            height: 100dvh;
+            padding-top: max(14px, env(safe-area-inset-top));
+            padding-bottom: max(16px, env(safe-area-inset-bottom));
+            padding-left: max(16px, env(safe-area-inset-left));
+            padding-right: max(16px, env(safe-area-inset-right));
+            transition: background-color 0.15s ease;
+            position: relative;
+        }
+
+        /* Jump Start Kırmızı Uyarı Parlaması */
+        #app.jump-start-flash {
+            background-color: rgba(225, 6, 0, 0.25);
+        }
+
+        /* Sağ Üst Minimal Yüzen Kontroller (Tam Ekran Oyun Görünümü) */
+        .floating-controls {
+            position: fixed;
+            top: max(14px, env(safe-area-inset-top));
+            right: max(16px, env(safe-area-inset-right));
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 30;
+        }
+
+        .pill-btn {
+            background: rgba(24, 27, 35, 0.72);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-main);
+            padding: 8px 12px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+        }
+
+        .pill-btn.icon-only {
+            padding: 8px;
+        }
+
+        .pill-btn:active {
+            transform: scale(0.95);
+            background: rgba(255, 255, 255, 0.14);
+        }
+
+        .pill-btn.active {
+            background: rgba(225, 6, 0, 0.24);
+            border-color: var(--f1-red);
+            color: #fff;
+        }
+
+        /* F1 Start Işık Köprüsü (Gantry) */
+        .gantry-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-top: 44px;
+            margin-bottom: 6px;
+            z-index: 15;
+            pointer-events: none;
+        }
+
+        .gantry-beam {
+            width: min(92%, 420px);
+            height: 10px;
+            background: linear-gradient(180deg, #2d323e 0%, #161920 100%);
+            border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+            margin-bottom: -4px;
+        }
+
+        .lights-container {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: clamp(8px, 2.5vw, 14px);
+            width: min(94%, 430px);
+            padding: 12px;
+            background: linear-gradient(180deg, #171a21 0%, #0e1015 100%);
+            border-radius: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255,255,255,0.08);
+        }
+
+        /* Her Bir Işık Sütunu */
+        .light-pod {
+            background: #090a0d;
+            border-radius: 12px;
+            padding: clamp(6px, 1.8vw, 10px);
+            display: flex;
+            flex-direction: column;
+            gap: clamp(8px, 2vw, 12px);
+            border: 1px solid #1f232d;
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.9);
+        }
+
+        /* Üstteki İki Pasif / Hazırlık Lambası + Alttaki İki Ana Kırmızı Lamba */
+        .bulb {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #262932 0%, #111318 70%, #08090c 100%);
+            border: 2px solid #1d2029;
+            position: relative;
+            transition: background 0.04s linear, box-shadow 0.04s linear, border-color 0.04s linear;
+        }
+
+        /* Lamba İç Izgara Efekti (Gerçekçi LED görünümü) */
+        .bulb::after {
+            content: '';
+            position: absolute;
+            inset: 3px;
+            border-radius: 50%;
+            background-image: radial-gradient(rgba(0,0,0,0.45) 1px, transparent 1px);
+            background-size: 4px 4px;
+            opacity: 0.6;
+        }
+
+        /* Yanan Kırmızı F1 Işığı */
+        .light-pod.lit .bulb.main-red {
+            background: radial-gradient(circle at 35% 35%, #ff6b66 0%, #ff1e17 45%, #b80000 100%);
+            border-color: #ff524d;
+            box-shadow: 
+                0 0 18px var(--f1-red),
+                0 0 38px var(--f1-red-glow),
+                inset 0 0 8px #fff;
+        }
+
+        /* Jump Start Durumunda Sarı/Kırmızı Uyarı */
+        .light-pod.penalty .bulb.top-amber {
+            background: radial-gradient(circle at 35% 35%, #ffe082 0%, #ffab00 50%, #c67100 100%);
+            border-color: #ffd54f;
+            box-shadow: 0 0 16px rgba(255, 171, 0, 0.8);
+        }
+
+        /* Etkileşim Alanı (Tek Kişilik Mod) */
+        .arena-single {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            border-radius: 24px;
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px dashed rgba(255, 255, 255, 0.12);
+            margin: 8px 0;
+            padding: 20px;
+            cursor: pointer;
+            position: relative;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+
+        .arena-single.ready-state {
+            border-color: rgba(225, 6, 0, 0.45);
+            background: rgba(225, 6, 0, 0.04);
+        }
+
+        .arena-single.go-state {
+            border-color: rgba(0, 230, 118, 0.5);
+            background: rgba(0, 230, 118, 0.05);
+        }
+
+        .status-label {
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .time-display {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(2.8rem, 11vw, 4.4rem);
+            font-weight: 800;
+            letter-spacing: -1.5px;
+            line-height: 1.05;
+            color: #fff;
+            text-shadow: 0 4px 24px rgba(0,0,0,0.5);
+        }
+
+        .time-display.jump-text {
+            color: var(--f1-red);
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: clamp(2.1rem, 8.5vw, 3.2rem);
+            letter-spacing: 0.5px;
+        }
+
+        .time-display.fast-text {
+            color: var(--f1-green);
+        }
+
+        .feedback-badge {
+            margin-top: 12px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.08);
+            color: #e5e7eb;
+            display: inline-block;
+        }
+
+        /* Pilot Tepki Fotoğrafı Kartı */
+        .driver-card {
+            margin-top: 14px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            animation: popDriver 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .driver-card.visible {
+            display: flex;
+        }
+
+        .driver-avatar {
+            width: 96px;
+            height: 96px;
+            border-radius: 20px;
+            object-fit: cover;
+            object-position: center top;
+            border: 2.5px solid var(--f1-red);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65), 0 0 16px rgba(225, 6, 0, 0.35);
+            background: #181b23;
+        }
+
+        .driver-fallback {
+            width: 96px;
+            height: 96px;
+            border-radius: 20px;
+            border: 2.5px solid var(--f1-red);
+            background: linear-gradient(135deg, #1f2430 0%, #11131a 100%);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Chakra Petch', sans-serif;
+            font-weight: 700;
+            font-size: 1.4rem;
+            color: #fff;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+        }
+
+        .driver-fallback span {
+            font-size: 0.62rem;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+            margin-top: 2px;
+        }
+
+        @keyframes popDriver {
+            0% { opacity: 0; transform: scale(0.75) translateY(8px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .tap-hint {
+            margin-top: 18px;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            animation: pulseHint 2s infinite;
+        }
+
+        @keyframes pulseHint {
+            0%, 100% { opacity: 0.55; }
+            50% { opacity: 1; }
+        }
+
+        /* 2 Kişilik Kapışma (1v1 Split Screen) Alanı */
+        .arena-1v1 {
+            flex: 1;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            margin: 6px 0;
+        }
+
+        .arena-1v1.visible {
+            display: flex;
+        }
+
+        .player-pad {
+            flex: 1;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1.5px solid rgba(255, 255, 255, 0.14);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            text-align: center;
+            position: relative;
+            cursor: pointer;
+        }
+
+        /* Üstteki oyuncu karşılıklı oynarken düz okusun diye 180 derece çevrilir */
+        .player-pad.p1 {
+            transform: rotate(180deg);
+            border-color: rgba(56, 189, 248, 0.3);
+        }
+
+        .player-pad.p2 {
+            border-color: rgba(251, 146, 60, 0.3);
+        }
+
+        .player-pad.winner {
+            background: rgba(0, 230, 118, 0.14);
+            border-color: var(--f1-green);
+        }
+
+        .player-pad.loser-jump {
+            background: rgba(225, 6, 0, 0.16);
+            border-color: var(--f1-red);
+        }
+
+        .p-tag {
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            padding: 3px 10px;
+            border-radius: 8px;
+            margin-bottom: 6px;
+        }
+
+        .p1 .p-tag { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+        .p2 .p-tag { background: rgba(251, 146, 60, 0.2); color: #fdba74; }
+
+        .p-time {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 2rem;
+            font-weight: 800;
+        }
+
+        .p-sub {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .center-1v1-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            z-index: 20;
+        }
+
+        .start-1v1-btn {
+            background: var(--f1-red);
+            color: white;
+            border: none;
+            padding: 10px 22px;
+            border-radius: 14px;
+            font-family: 'Chakra Petch', sans-serif;
+            font-weight: 700;
+            font-size: 0.95rem;
+            letter-spacing: 0.8px;
+            box-shadow: 0 4px 18px rgba(225, 6, 0, 0.45);
+            cursor: pointer;
+        }
+
+        .start-1v1-btn:active {
+            transform: scale(0.96);
+        }
+
+        /* Alt Telemetri İstatistik Kartları */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 10px;
+            z-index: 20;
+        }
+
+        .stat-card {
+            background: rgba(24, 27, 35, 0.85);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 10px 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .stat-title {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .stat-value.best {
+            color: var(--f1-green);
+        }
+
+        .reset-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            border-radius: 16px;
+            padding: 0 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .reset-btn:active {
+            background: rgba(225, 6, 0, 0.2);
+            color: #fff;
+            border-color: var(--f1-red);
+        }
+
+        /* Küçük ekranlı telefonlar için ince ayar */
+        @media (max-height: 670px) {
+            .lights-container { padding: 8px; gap: 8px; }
+            .light-pod { padding: 6px; gap: 6px; }
+            .time-display { font-size: 2.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <!-- Sağ Üst Köşe Minimal Yüzen Kontroller -->
+    <div class="floating-controls">
+        <button id="modeBtn" class="pill-btn" aria-label="Oyun Modu Değiştir">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span id="modeLabel">1 Kişi</span>
+        </button>
+
+        <button id="soundBtn" class="pill-btn icon-only active" aria-label="Sesi Aç veya Kapat">
+            <svg id="soundIconOn" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            <svg id="soundIconOff" style="display:none;" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+    </div>
+
+    <!-- Gerçekçi 5 Sütunlu F1 Start Işık Köprüsü -->
+    <section class="gantry-wrapper" aria-hidden="true">
+        <div class="gantry-beam"></div>
+        <div class="lights-container" id="gantry">
+            <!-- 5 Sütun, her birinde 2 üst sarı/kapalı ve 2 ana kırmızı lamba -->
+            <div class="light-pod" data-col="0">
+                <div class="bulb top-amber"></div>
+                <div class="bulb top-amber"></div>
+                <div class="bulb main-red"></div>
+                <div class="bulb main-red"></div>
+            </div>
+            <div class="light-pod" data-col="1">
+                <div class="bulb top-amber"></div>
+                <div class="bulb top-amber"></div>
+                <div class="bulb main-red"></div>
+                <div class="bulb main-red"></div>
+            </div>
+            <div class="light-pod" data-col="2">
+                <div class="bulb top-amber"></div>
+                <div class="bulb top-amber"></div>
+                <div class="bulb main-red"></div>
+                <div class="bulb main-red"></div>
+            </div>
+            <div class="light-pod" data-col="3">
+                <div class="bulb top-amber"></div>
+                <div class="bulb top-amber"></div>
+                <div class="bulb main-red"></div>
+                <div class="bulb main-red"></div>
+            </div>
+            <div class="light-pod" data-col="4">
+                <div class="bulb top-amber"></div>
+                <div class="bulb top-amber"></div>
+                <div class="bulb main-red"></div>
+                <div class="bulb main-red"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TEK KİŞİLİK OYUN ALANI -->
+    <main id="singleArena" class="arena-single">
+        <div id="statusLabel" class="status-label">START GRIDİ HAZIR</div>
+        <div id="timeDisplay" class="time-display">0.000 sn</div>
+        <div id="feedbackBadge" class="feedback-badge">Işıklar sönünce ekrana dokun!</div>
+        <div id="driverCard" class="driver-card">
+            <img id="driverImg" class="driver-avatar" src="" alt="F1 Pilotu">
+            <div id="driverFallback" class="driver-fallback">
+                <strong id="driverInitials">F1</strong>
+                <span>PİLOT</span>
+            </div>
+        </div>
+        <div id="tapHint" class="tap-hint">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+            Başlamak için dokun
+        </div>
+    </main>
+
+    <!-- 2 KİŞİLİK (1v1) KAPIŞMA ALANI -->
+    <section id="versusArena" class="arena-1v1">
+        <!-- 1. Oyuncu (Üst - Karşılıklı oynayış için ters çevrilmiş) -->
+        <div id="padP1" class="player-pad p1">
+            <span class="p-tag">PİLOT 1 (ÜST)</span>
+            <div id="p1Time" class="p-time">HAZIR</div>
+            <div id="p1Sub" class="p-sub">Işıklar sönünce kendi alanına bas</div>
+        </div>
+
+        <!-- Ortadaki Başlatma Butonu -->
+        <div class="center-1v1-bar">
+            <button id="start1v1Btn" class="start-1v1-btn">YARIŞI BAŞLAT</button>
+        </div>
+
+        <!-- 2. Oyuncu (Alt) -->
+        <div id="padP2" class="player-pad p2">
+            <span class="p-tag">PİLOT 2 (ALT)</span>
+            <div id="p2Time" class="p-time">HAZIR</div>
+            <div id="p2Sub" class="p-sub">Işıklar sönünce kendi alanına bas</div>
+        </div>
+    </section>
+
+    <!-- Alt Telemetri / İstatistik Çubuğu -->
+    <footer id="statsFooter" class="stats-bar">
+        <div class="stat-card">
+            <span class="stat-title">En İyi Derece</span>
+            <span id="bestTimeVal" class="stat-value best">--.--- sn</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-title">Son 5 Ortalaması</span>
+            <span id="avgTimeVal" class="stat-value">--.--- sn</span>
+        </div>
+        <button id="resetStatsBtn" class="reset-btn" title="İstatistikleri Sıfırla" aria-label="İstatistikleri Sıfırla">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+    </footer>
+</div>
+
+<script>
+    /**
+     * F1 Lights Out - Sıfır Gecikmeli Mobil Refleks Oyunu
+     * Web Audio API ile harici ses dosyası gerektirmeden gerçekçi F1 start sesleri üretir.
+     */
+    class F1ReflexGame {
+        constructor() {
+            // Oyun Durumları: 'IDLE' | 'SEQUENCE' | 'HOLDING' | 'GO' | 'RESULT'
+            this.state = 'IDLE';
+            this.is1v1 = false;
+            this.soundEnabled = true;
+
+            // Zamanlayıcı referansları
+            this.timers = [];
+            this.lightsOutTimestamp = 0;
+
+            // 1v1 Oyuncu durumları
+            this.p1Result = null;
+            this.p2Result = null;
+
+            // DOM Referansları
+            this.appEl = document.getElementById('app');
+            this.pods = Array.from(document.querySelectorAll('.light-pod'));
+
+            // Tek kişilik DOM
+            this.singleArena = document.getElementById('singleArena');
+            this.statusLabel = document.getElementById('statusLabel');
+            this.timeDisplay = document.getElementById('timeDisplay');
+            this.feedbackBadge = document.getElementById('feedbackBadge');
+            this.driverCard = document.getElementById('driverCard');
+            this.driverImg = document.getElementById('driverImg');
+            this.driverFallback = document.getElementById('driverFallback');
+            this.driverInitials = document.getElementById('driverInitials');
+            this.tapHint = document.getElementById('tapHint');
+
+            // Görsel yüklenemezse kırık ikon yerine pilot baş harflerini göster
+            this.driverImg.addEventListener('error', () => {
+                // Eğer yerel dosya yoksa (örneğin canlı önizlemede), Wikipedia/Wikimedia F1 pilot portresini dene
+                const fallbackUrl = this.driverImg.dataset.fallbackUrl;
+                if (fallbackUrl && this.driverImg.src !== fallbackUrl) {
+                    this.driverImg.src = fallbackUrl;
+                } else {
+                    this.driverImg.style.display = 'none';
+                    this.driverFallback.style.display = 'flex';
+                }
+            });
+
+            // 1v1 DOM
+            this.versusArena = document.getElementById('versusArena');
+            this.padP1 = document.getElementById('padP1');
+            this.padP2 = document.getElementById('padP2');
+            this.p1TimeEl = document.getElementById('p1Time');
+            this.p1SubEl = document.getElementById('p1Sub');
+            this.p2TimeEl = document.getElementById('p2Time');
+            this.p2SubEl = document.getElementById('p2Sub');
+            this.start1v1Btn = document.getElementById('start1v1Btn');
+
+            // Kontroller & İstatistik DOM
+            this.modeBtn = document.getElementById('modeBtn');
+            this.modeLabel = document.getElementById('modeLabel');
+            this.soundBtn = document.getElementById('soundBtn');
+            this.soundIconOn = document.getElementById('soundIconOn');
+            this.soundIconOff = document.getElementById('soundIconOff');
+            this.statsFooter = document.getElementById('statsFooter');
+            this.bestTimeVal = document.getElementById('bestTimeVal');
+            this.avgTimeVal = document.getElementById('avgTimeVal');
+            this.resetStatsBtn = document.getElementById('resetStatsBtn');
+
+            // Audio Context
+            this.audioCtx = null;
+
+            // Kayıtlı İstatistikleri Yükle
+            this.stats = this.loadStats();
+            this.updateStatsUI();
+
+            // Olay Dinleyicileri
+            this.bindEvents();
+        }
+
+        // --- WEB AUDIO API SES SENTEZLEYİCİ ---
+        initAudio() {
+            if (!this.audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                this.audioCtx = new AudioContext();
+            }
+            if (this.audioCtx.state === 'suspended') {
+                this.audioCtx.resume();
+            }
+        }
+
+        playBeep(freq = 440, duration = 0.12, type = 'sine', gainVal = 0.18) {
+            if (!this.soundEnabled) return;
+            this.initAudio();
+            const now = this.audioCtx.currentTime;
+            const osc = this.audioCtx.createOscillator();
+            const gain = this.audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(gainVal, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            osc.connect(gain);
+            gain.connect(this.audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+        }
+
+        // Gerçek F1 TV Yayınındaki İkonik Pes-Tiz Çift Notalı ("du-duu") Işık Yanış Sesi
+        playF1LightPulse(lightIndex = 0) {
+            if (!this.soundEnabled) return;
+            this.initAudio();
+            const now = this.audioCtx.currentTime;
+            const pitchOffset = lightIndex * 12;
+
+            const playBroadcastTone = (startTime, freq, dur, peakGain) => {
+                const oscMain = this.audioCtx.createOscillator();
+                const oscSub = this.audioCtx.createOscillator();
+                const filter = this.audioCtx.createBiquadFilter();
+                const gain = this.audioCtx.createGain();
+
+                oscMain.type = 'triangle';
+                oscMain.frequency.setValueAtTime(freq, startTime);
+
+                oscSub.type = 'sine';
+                oscSub.frequency.setValueAtTime(freq * 0.5, startTime);
+
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(1600, startTime);
+
+                gain.gain.setValueAtTime(0.001, startTime);
+                gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.008);
+                gain.gain.setValueAtTime(peakGain * 0.9, startTime + dur * 0.65);
+                gain.gain.exponentialRampToValueAtTime(0.0008, startTime + dur);
+
+                oscMain.connect(filter);
+                oscSub.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.audioCtx.destination);
+
+                oscMain.start(startTime);
+                oscSub.start(startTime);
+                oscMain.stop(startTime + dur);
+                oscSub.stop(startTime + dur);
+            };
+
+            playBroadcastTone(now, 330 + pitchOffset, 0.075, 0.22);
+            playBroadcastTone(now + 0.08, 523.25 + pitchOffset, 0.145, 0.26);
+        }
+
+        playLightsOutSound() {
+            if (!this.soundEnabled) return;
+            this.initAudio();
+            const now = this.audioCtx.currentTime;
+
+            const osc1 = this.audioCtx.createOscillator();
+            const osc2 = this.audioCtx.createOscillator();
+            const filter = this.audioCtx.createBiquadFilter();
+            const gain = this.audioCtx.createGain();
+
+            osc1.type = 'sawtooth';
+            osc2.type = 'triangle';
+
+            osc1.frequency.setValueAtTime(220, now);
+            osc1.frequency.exponentialRampToValueAtTime(680, now + 0.24);
+
+            osc2.frequency.setValueAtTime(110, now);
+            osc2.frequency.exponentialRampToValueAtTime(340, now + 0.24);
+
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(1400, now);
+
+            gain.gain.setValueAtTime(0.01, now);
+            gain.gain.linearRampToValueAtTime(0.24, now + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+            osc1.connect(filter);
+            osc2.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.audioCtx.destination);
+
+            osc1.start(now);
+            osc2.start(now);
+            osc1.stop(now + 0.28);
+            osc2.stop(now + 0.28);
+        }
+
+        playJumpStartSound() {
+            if (!this.soundEnabled) return;
+            this.playBeep(175, 0.16, 'sawtooth', 0.24);
+            setTimeout(() => this.playBeep(130, 0.24, 'sawtooth', 0.24), 130);
+        }
+
+        // En Baştaki Sade ve Net Klasik F1 Start Sesi
+        playF1LightPulse(lightIndex = 0) {
+            this.playBeep(440, 0.14, 'triangle', 0.22);
+        }
+
+        playLightsOutSound() {
+            this.playBeep(880, 0.22, 'sine', 0.24);
+        }
+
+        // --- OLAY DİNLEYİCİLERİ (DOKUNMATİK & FARE SIFIR GECİKME) ---
+        bindEvents() {
+            const bindFastTap = (el, handler) => {
+                let touched = false;
+                el.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    touched = true;
+                    handler(e);
+                }, { passive: false });
+
+                el.addEventListener('mousedown', (e) => {
+                    if (touched) {
+                        touched = false;
+                        return;
+                    }
+                    handler(e);
+                });
+            };
+
+            bindFastTap(this.singleArena, () => this.handleSingleTap());
+            bindFastTap(this.padP1, () => this.handle1v1Tap(1));
+            bindFastTap(this.padP2, () => this.handle1v1Tap(2));
+
+            this.start1v1Btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.startSequence();
+            });
+
+            this.modeBtn.addEventListener('click', () => this.toggleMode());
+
+            this.soundBtn.addEventListener('click', () => {
+                this.soundEnabled = !this.soundEnabled;
+                this.soundBtn.classList.toggle('active', this.soundEnabled);
+                this.soundIconOn.style.display = this.soundEnabled ? 'block' : 'none';
+                this.soundIconOff.style.display = this.soundEnabled ? 'none' : 'block';
+                if (this.soundEnabled) this.playBeep(660, 0.08);
+            });
+
+            this.resetStatsBtn.addEventListener('click', () => {
+                this.stats = { best: null, recent: [] };
+                this.saveStats();
+                this.updateStatsUI();
+                this.playBeep(300, 0.1);
+            });
+        }
+
+        toggleMode() {
+            this.clearAllTimers();
+            this.resetLights();
+            this.state = 'IDLE';
+            this.is1v1 = !this.is1v1;
+
+            if (this.is1v1) {
+                this.modeLabel.textContent = '1v1 Mod';
+                this.modeBtn.classList.add('active');
+                this.singleArena.style.display = 'none';
+                this.statsFooter.style.display = 'none';
+                this.versusArena.classList.add('visible');
+                this.reset1v1UI();
+            } else {
+                this.modeLabel.textContent = '1 Kişi';
+                this.modeBtn.classList.remove('active');
+                this.versusArena.classList.remove('visible');
+                this.singleArena.style.display = 'flex';
+                this.statsFooter.style.display = 'grid';
+                this.resetSingleUI();
+            }
+        }
+
+        // --- IŞIK KONTROLLERİ ---
+        clearAllTimers() {
+            this.timers.forEach(id => clearTimeout(id));
+            this.timers = [];
+        }
+
+        resetLights() {
+            this.appEl.classList.remove('jump-start-flash');
+            this.pods.forEach(pod => {
+                pod.classList.remove('lit', 'penalty');
+            });
+        }
+
+        resetSingleUI() {
+            this.singleArena.className = 'arena-single';
+            this.statusLabel.textContent = 'START GRIDİ HAZIR';
+            this.timeDisplay.className = 'time-display';
+            this.timeDisplay.textContent = '0.000 sn';
+            this.feedbackBadge.textContent = 'Işıklar sönünce ekrana dokun!';
+            this.hideDriverPhoto();
+            this.tapHint.style.visibility = 'visible';
+            this.tapHint.lastChild.textContent = ' Başlamak için dokun';
+        }
+        showDriverPhoto(fileName, initials, fallbackUrl = '') {
+            this.driverImg.style.display = 'block';
+            this.driverFallback.style.display = 'none';
+            this.driverInitials.textContent = initials;
+            this.driverImg.dataset.fallbackUrl = fallbackUrl;
+            this.driverImg.src = fileName;
+            this.driverCard.classList.add('visible');
+        }
+
+        hideDriverPhoto() {
+            this.driverCard.classList.remove('visible');
+            this.driverImg.removeAttribute('src');
+        }
+
+        reset1v1UI() {
+            this.p1Result = null;
+            this.p2Result = null;
+            this.padP1.className = 'player-pad p1';
+            this.padP2.className = 'player-pad p2';
+            this.p1TimeEl.textContent = 'HAZIR';
+            this.p1SubEl.textContent = 'Işıklar sönünce bas';
+            this.p2TimeEl.textContent = 'HAZIR';
+            this.p2SubEl.textContent = 'Işıklar sönünce bas';
+            this.start1v1Btn.textContent = 'YARIŞI BAŞLAT';
+            this.start1v1Btn.disabled = false;
+            this.start1v1Btn.style.opacity = '1';
+        }
+
+        // --- START SEKANSINI BAŞLAT ---
+        startSequence() {
+            this.initAudio();
+            this.clearAllTimers();
+            this.resetLights();
+            this.state = 'SEQUENCE';
+
+            if (!this.is1v1) {
+                this.singleArena.className = 'arena-single ready-state';
+                this.statusLabel.textContent = 'IŞIKLARI TAKİP ET...';
+                this.timeDisplay.className = 'time-display';
+                this.timeDisplay.textContent = 'BEKLE';
+                this.feedbackBadge.textContent = 'Sakın erken kalkma!';
+                this.hideDriverPhoto();
+                this.tapHint.style.visibility = 'hidden';
+            } else {
+                this.reset1v1UI();
+                this.p1TimeEl.textContent = 'BEKLE...';
+                this.p2TimeEl.textContent = 'BEKLE...';
+                this.start1v1Btn.textContent = 'IŞIKLAR YANIYOR...';
+                this.start1v1Btn.disabled = true;
+                this.start1v1Btn.style.opacity = '0.5';
+            }
+
+            // 5 Kırmızı Işığı sırayla yak ve gerçekçi "dıı-rıt" sesini çal
+            for (let i = 0; i < 5; i++) {
+                const t = setTimeout(() => {
+                    this.pods[i].classList.add('lit');
+                    this.playF1LightPulse(i);
+
+                    // 5. ışık yandığında rastgele bekleme fazına geç
+                    if (i === 4) {
+                        this.state = 'HOLDING';
+                        // F1 kurallarına uygun 0.2 sn ile 3.0 sn arası rastgele gecikme
+                        const randomDelay = 200 + Math.random() * 2800;
+                        const outTimer = setTimeout(() => {
+                            this.extinguishLights();
+                        }, randomDelay);
+                        this.timers.push(outTimer);
+                    }
+                }, (i + 1) * 1000); // Gerçek FIA start köprüsü ritmi: tam 1.000 saniye aralık
+                this.timers.push(t);
+            }
+        }
+
+        // --- LIGHTS OUT! (IŞIKLAR SÖNDÜ) ---
+        extinguishLights() {
+            this.pods.forEach(pod => pod.classList.remove('lit'));
+            this.lightsOutTimestamp = performance.now();
+            this.state = 'GO';
+            this.playLightsOutSound();
+
+            if (!this.is1v1) {
+                this.singleArena.className = 'arena-single go-state';
+                this.statusLabel.textContent = 'LIGHTS OUT AND AWAY WE GO!';
+                this.timeDisplay.textContent = 'BAS!';
+            } else {
+                this.p1TimeEl.textContent = 'BAS!';
+                this.p2TimeEl.textContent = 'BAS!';
+                this.start1v1Btn.textContent = 'KAPIŞMA BAŞLADI!';
+            }
+        }
+
+        // --- TEK KİŞİLİK DOKUNUŞ MANTIĞI ---
+        handleSingleTap() {
+            if (this.state === 'IDLE' || this.state === 'RESULT') {
+                this.startSequence();
+                return;
+            }
+
+            // Erken Kalkış (Jump Start)
+            if (this.state === 'SEQUENCE' || this.state === 'HOLDING') {
+                this.clearAllTimers();
+                this.state = 'RESULT';
+                this.playJumpStartSound();
+                this.appEl.classList.add('jump-start-flash');
+                this.pods.forEach(pod => pod.classList.add('penalty'));
+
+                this.singleArena.className = 'arena-single';
+                this.statusLabel.textContent = 'FIA HAKEM KARARI';
+                this.timeDisplay.className = 'time-display jump-text';
+                this.timeDisplay.textContent = 'JUMP START!';
+                this.feedbackBadge.textContent = 'Erken Kalkış • +5 Saniye Pit Cezası';
+                this.hideDriverPhoto();
+                this.tapHint.style.visibility = 'visible';
+                this.tapHint.lastChild.textContent = ' Tekrar denemek için dokun';
+                return;
+            }
+
+            // Geçerli Kalkış Ölçümü
+            if (this.state === 'GO') {
+                const reactionMs = performance.now() - this.lightsOutTimestamp;
+                const reactionSec = reactionMs / 1000;
+                this.state = 'RESULT';
+
+                this.recordScore(reactionSec);
+                const result = this.getPilotResult(reactionSec);
+
+                this.singleArena.className = 'arena-single';
+                this.statusLabel.textContent = 'TEPKİ SÜREN';
+                this.timeDisplay.className = reactionSec < 0.220 ? 'time-display fast-text' : 'time-display';
+                this.timeDisplay.textContent = `${reactionSec.toFixed(3)} sn`;
+                this.feedbackBadge.textContent = result.text;
+                this.showDriverPhoto(result.image, result.initials, result.fallbackUrl);
+                this.tapHint.style.visibility = 'visible';
+                this.tapHint.lastChild.textContent = ' Yeni start için dokun';
+            }
+        }
+
+        // --- 2 KİŞİLİK (1v1) DOKUNUŞ MANTIĞI ---
+        handle1v1Tap(playerNum) {
+            if (this.state === 'IDLE' || this.state === 'RESULT') return;
+
+            const isP1 = playerNum === 1;
+            if (isP1 && this.p1Result !== null) return;
+            if (!isP1 && this.p2Result !== null) return;
+
+            const pad = isP1 ? this.padP1 : this.padP2;
+            const timeEl = isP1 ? this.p1TimeEl : this.p2TimeEl;
+            const subEl = isP1 ? this.p1SubEl : this.p2SubEl;
+
+            // Erken Kalkış Durumu
+            if (this.state === 'SEQUENCE' || this.state === 'HOLDING') {
+                this.clearAllTimers();
+                this.state = 'RESULT';
+                this.playJumpStartSound();
+                this.pods.forEach(pod => pod.classList.add('penalty'));
+
+                pad.classList.add('loser-jump');
+                timeEl.textContent = 'JUMP START!';
+                subEl.textContent = 'Erken kalktın ve kaybettin!';
+
+                const otherPad = isP1 ? this.padP2 : this.padP1;
+                const otherTime = isP1 ? this.p2TimeEl : this.p1TimeEl;
+                const otherSub = isP1 ? this.p2SubEl : this.p1SubEl;
+                otherPad.classList.add('winner');
+                otherTime.textContent = 'KAZANDI!';
+                otherSub.textContent = 'Rakip erken kalktı';
+
+                this.start1v1Btn.textContent = 'TEKRAR KAPIŞ';
+                this.start1v1Btn.disabled = false;
+                this.start1v1Btn.style.opacity = '1';
+                return;
+            }
+
+            // Işıklar Söndükten Sonra Kalkış
+            if (this.state === 'GO') {
+                const sec = (performance.now() - this.lightsOutTimestamp) / 1000;
+                const res = { time: sec, jump: false };
+
+                if (isP1) this.p1Result = res;
+                else this.p2Result = res;
+
+                timeEl.textContent = `${sec.toFixed(3)} sn`;
+                subEl.textContent = this.getPilotResult(sec).text;
+
+                // İlk basan kazanır! İki oyuncu da bastıysa sonucu kesinleştir
+                if (this.p1Result && this.p2Result) {
+                    this.state = 'RESULT';
+                    if (this.p1Result.time < this.p2Result.time) {
+                        this.padP1.classList.add('winner');
+                        this.p1SubEl.textContent = `KAZANDI! (+${(this.p2Result.time - this.p1Result.time).toFixed(3)} sn fark)`;
+                    } else {
+                        this.padP2.classList.add('winner');
+                        this.p2SubEl.textContent = `KAZANDI! (+${(this.p1Result.time - this.p2Result.time).toFixed(3)} sn fark)`;
+                    }
+                    this.start1v1Btn.textContent = 'TEKRAR KAPIŞ';
+                    this.start1v1Btn.disabled = false;
+                    this.start1v1Btn.style.opacity = '1';
+                }
+            }
+        }
+
+        // --- F1 PİLOTU REFLEKS KARŞILAŞTIRMASI ---
+        getPilotResult(sec) {
+            if (sec < 0.165) {
+                return {
+                    text: "Bravo, sen Fernando Alonso'sun! (İnsanüstü refleks)",
+                    image: "alonso.jpg",
+                    fallbackUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/Fernando_Alonso_2016.jpg/240px-Fernando_Alonso_2016.jpg",
+                    initials: "ALO"
+                };
+            }
+            if (sec < 0.195) {
+                return {
+                    text: "Bravo, sen tam bir Max Verstappen'sin!",
+                    image: "verstappen.jpg",
+                    fallbackUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Max_Verstappen_2017_Malaysia_3.jpg/240px-Max_Verstappen_2017_Malaysia_3.jpg",
+                    initials: "VER"
+                };
+            }
+            if (sec < 0.225) {
+                return {
+                    text: "Harika kalkış! Sen tam bir Charles Leclerc'sin.",
+                    image: "leclerc.jpg",
+                    fallbackUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Charles-Leclerc.jpg/240px-Charles-Leclerc.jpg",
+                    initials: "LEC"
+                };
+            }
+            if (sec < 0.255) {
+                return {
+                    text: "Çok temiz! Sen tam bir Lewis Hamilton'sın.",
+                    image: "hamilton.jpg",
+                    fallbackUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Lewis_Hamilton_2016_Malaysia_2.jpg/240px-Lewis_Hamilton_2016_Malaysia_2.jpg",
+                    initials: "HAM"
+                };
+            }
+            if (sec < 0.290) {
+                return {
+                    text: "Buz gibi soğukkanlı! Sen tam bir Oscar Piastri'sin.",
+                    image: "piastri.jpg",
+                    fallbackUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Oscar_Piastri_2023.jpg/240px-Oscar_Piastri_2023.jpg",
+                    initials: "PIA"
+                };
+            }
+            if (sec < 0.340) {
+                return {
+                    text: "Biraz geç kaldın, Valtteri Bottas gibi kalktın.",
+                    image: "bottas.jpg",
+                    fallbackUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Valtteri_Bottas_2017_Malaysia_2.jpg/240px-Valtteri_Bottas_2017_Malaysia_2.jpg",
+                    initials: "BOT"
+                };
+            }
+            return {
+                text: "Uykuda yakalandın! Tam bir Lance Stroll kalkışı...",
+                image: "stroll.jpg",
+                fallbackUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Lance_Stroll_2017_Malaysia_2.jpg/240px-Lance_Stroll_2017_Malaysia_2.jpg",
+                initials: "STR"
+            };
+        }
+
+        // --- LOCALSTORAGE İSTATİSTİK YÖNETİMİ ---
+        loadStats() {
+            try {
+                const raw = localStorage.getItem('f1_reflex_stats_v1');
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            return { best: null, recent: [] };
+        }
+
+        saveStats() {
+            try {
+                localStorage.setItem('f1_reflex_stats_v1', JSON.stringify(this.stats));
+            } catch (e) {}
+        }
+
+        recordScore(sec) {
+            if (this.stats.best === null || sec < this.stats.best) {
+                this.stats.best = sec;
+            }
+            this.stats.recent.push(sec);
+            if (this.stats.recent.length > 5) {
+                this.stats.recent.shift();
+            }
+            this.saveStats();
+            this.updateStatsUI();
+        }
+
+        updateStatsUI() {
+            if (this.stats.best !== null) {
+                this.bestTimeVal.textContent = `${this.stats.best.toFixed(3)} sn`;
+            } else {
+                this.bestTimeVal.textContent = '--.--- sn';
+            }
+
+            if (this.stats.recent.length > 0) {
+                const sum = this.stats.recent.reduce((a, b) => a + b, 0);
+                const avg = sum / this.stats.recent.length;
+                this.avgTimeVal.textContent = `${avg.toFixed(3)} sn`;
+            } else {
+                this.avgTimeVal.textContent = '--.--- sn';
+            }
+        }
+    }
+
+    // Sayfa yüklendiğinde oyunu başlat
+    window.addEventListener('DOMContentLoaded', () => {
+        new F1ReflexGame();
+    });
+</script>
+</body>
+</html>
