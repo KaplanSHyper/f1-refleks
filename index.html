@@ -1,0 +1,2220 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <!-- iOS Tam Ekran PWA ve Dokunmatik Optimizasyon Etiketleri -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="F1 Refleks">
+    <meta name="application-name" content="F1 Refleks">
+    <meta name="theme-color" content="#0a0b0e">
+    
+    <!-- Tarayıcı Sekmesi ve iOS / Android Ana Ekran İkonları -->
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="shortcut icon" type="image/png" href="logo.png">
+    <link rel="apple-touch-icon" href="logo.png">
+
+    <title>F1 Lights Out | Refleks Testi</title>
+
+    <!-- Google Fonts: Yarış Telemetrisi ve Modern Tipografi -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* Temel Sıfırlama ve iOS Dokunmatik Gecikme Önleme */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        :root {
+            --bg-dark: #0a0b0e;
+            --carbon-1: #12141a;
+            --carbon-2: #181b23;
+            --f1-red: #e10600;
+            --f1-red-glow: rgba(225, 6, 0, 0.75);
+            --f1-green: #00e676;
+            --f1-amber: #ffab00;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --border-subtle: rgba(255, 255, 255, 0.09);
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            overscroll-behavior: none;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            /* Karbon Fiber / Asfalt Dokusu */
+            background-image: 
+                radial-gradient(circle at 50% 25%, rgba(225, 6, 0, 0.08) 0%, transparent 60%),
+                linear-gradient(45deg, #0d0f14 25%, transparent 25%), 
+                linear-gradient(-45deg, #0d0f14 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #0d0f14 75%), 
+                linear-gradient(-45deg, transparent 75%, #0d0f14 75%);
+            background-size: 100% 100%, 16px 16px, 16px 16px, 16px 16px, 16px 16px;
+            background-position: 0 0, 0 0, 0 8px, 8px -8px, -8px 0;
+        }
+
+        /* Ana Kapsayıcı (iPhone Çentik / Dynamic Island Uyumlu) */
+        #app {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            width: 100%;
+            height: 100dvh;
+            padding-top: max(14px, env(safe-area-inset-top));
+            padding-bottom: max(16px, env(safe-area-inset-bottom));
+            padding-left: max(16px, env(safe-area-inset-left));
+            padding-right: max(16px, env(safe-area-inset-right));
+            transition: background-color 0.15s ease;
+            position: relative;
+        }
+
+        /* Jump Start Kırmızı Uyarı Parlaması */
+        #app.jump-start-flash {
+            background-color: rgba(225, 6, 0, 0.25);
+        }
+
+        /* =========================================================
+           F1 TAKIM RENK TEMALARI (Karbon Fiber Doku Korunur)
+           ========================================================= */
+        body.theme-ferrari {
+            --f1-red: #ff2800;
+            --f1-red-glow: rgba(255, 40, 0, 0.8);
+            --accent-color: #fff200;
+            background-color: #100505;
+            background-image: 
+                radial-gradient(circle at 50% 25%, rgba(255, 40, 0, 0.22) 0%, transparent 62%),
+                linear-gradient(45deg, #160808 25%, transparent 25%), 
+                linear-gradient(-45deg, #160808 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #160808 75%), 
+                linear-gradient(-45deg, transparent 75%, #160808 75%);
+        }
+
+        body.theme-aston {
+            --accent-color: #cedc00;
+            background-color: #05110e;
+            background-image: 
+                radial-gradient(circle at 50% 25%, rgba(0, 111, 98, 0.28) 0%, transparent 62%),
+                linear-gradient(45deg, #081814 25%, transparent 25%), 
+                linear-gradient(-45deg, #081814 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #081814 75%), 
+                linear-gradient(-45deg, transparent 75%, #081814 75%);
+        }
+
+        body.theme-mclaren {
+            --accent-color: #ff8000;
+            background-color: #110a05;
+            background-image: 
+                radial-gradient(circle at 50% 25%, rgba(255, 128, 0, 0.22) 0%, transparent 62%),
+                linear-gradient(45deg, #170e07 25%, transparent 25%), 
+                linear-gradient(-45deg, #170e07 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #170e07 75%), 
+                linear-gradient(-45deg, transparent 75%, #170e07 75%);
+        }
+
+        body.theme-mercedes {
+            --accent-color: #00d2be;
+            background-color: #061010;
+            background-image: 
+                radial-gradient(circle at 50% 25%, rgba(0, 210, 190, 0.2) 0%, transparent 62%),
+                linear-gradient(45deg, #091616 25%, transparent 25%), 
+                linear-gradient(-45deg, #091616 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #091616 75%), 
+                linear-gradient(-45deg, transparent 75%, #091616 75%);
+        }
+
+        body.theme-redbull {
+            --accent-color: #fcd700;
+            background-color: #070a14;
+            background-image: 
+                radial-gradient(circle at 50% 25%, rgba(30, 65, 255, 0.24) 0%, transparent 62%),
+                linear-gradient(45deg, #0b0f1d 25%, transparent 25%), 
+                linear-gradient(-45deg, #0b0f1d 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #0b0f1d 75%), 
+                linear-gradient(-45deg, transparent 75%, #0b0f1d 75%);
+        }
+
+        body[class*="theme-"] .lights-container,
+        body[class*="theme-"] .arena-single.ready-state,
+        body[class*="theme-"] .driver-avatar,
+        body[class*="theme-"] .driver-fallback {
+            border-color: var(--accent-color, var(--f1-red));
+        }
+
+        body[class*="theme-"] .stat-value.best {
+            color: var(--accent-color, var(--f1-green));
+        }
+
+        /* Tema Açılır Menüsü */
+        .settings-menu {
+            position: fixed;
+            top: calc(max(14px, env(safe-area-inset-top)) + 44px);
+            right: max(16px, env(safe-area-inset-right));
+            background: rgba(18, 20, 27, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 20px;
+            padding: 12px;
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 215px;
+            z-index: 50;
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8);
+        }
+
+        .settings-menu.open {
+            display: flex;
+            animation: popDriver 0.18s ease forwards;
+        }
+
+        .settings-section-title {
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: var(--text-muted);
+            padding: 2px 4px;
+        }
+
+        .lang-switch-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.04);
+            padding: 4px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.07);
+        }
+
+        .lang-option {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            padding: 6px 8px;
+            border-radius: 9px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .lang-option.selected {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+
+        .menu-divider {
+            height: 1px;
+            background: rgba(255, 255, 255, 0.08);
+            margin: 2px 0;
+        }
+
+        .theme-list {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .theme-option {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-main);
+            padding: 7px 9px;
+            border-radius: 11px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .theme-option:active,
+        .theme-option.selected {
+            background: rgba(255, 255, 255, 0.09);
+            border-color: rgba(255, 255, 255, 0.16);
+        }
+
+        .swatch-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+        }
+
+        /* Sağ Üst Minimal Yüzen Kontroller (Tam Ekran Oyun Görünümü) */
+        .floating-controls {
+            position: fixed;
+            top: max(14px, env(safe-area-inset-top));
+            right: max(16px, env(safe-area-inset-right));
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 30;
+        }
+
+        .pill-btn {
+            background: rgba(24, 27, 35, 0.72);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-main);
+            padding: 8px 12px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+        }
+
+        .pill-btn.icon-only {
+            padding: 8px;
+        }
+
+        .pill-btn:active {
+            transform: scale(0.95);
+            background: rgba(255, 255, 255, 0.14);
+        }
+
+        .pill-btn.active {
+            background: rgba(225, 6, 0, 0.24);
+            border-color: var(--f1-red);
+            color: #fff;
+        }
+
+        /* F1 Start Işık Köprüsü (Gantry) */
+        .gantry-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-top: 44px;
+            margin-bottom: 6px;
+            z-index: 15;
+            pointer-events: none;
+        }
+
+        .gantry-beam {
+            width: min(92%, 420px);
+            height: 10px;
+            background: linear-gradient(180deg, #2d323e 0%, #161920 100%);
+            border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+            margin-bottom: -4px;
+        }
+
+        .lights-container {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: clamp(8px, 2.5vw, 14px);
+            width: min(94%, 430px);
+            padding: 12px;
+            background: linear-gradient(180deg, #171a21 0%, #0e1015 100%);
+            border-radius: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255,255,255,0.08);
+        }
+
+        /* Her Bir Işık Sütunu */
+        .light-pod {
+            background: #090a0d;
+            border-radius: 12px;
+            padding: clamp(6px, 1.8vw, 10px);
+            display: flex;
+            flex-direction: column;
+            gap: clamp(8px, 2vw, 12px);
+            border: 1px solid #1f232d;
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.9);
+        }
+
+        /* Üstteki İki Pasif / Hazırlık Lambası + Alttaki İki Ana Kırmızı Lamba */
+        .bulb {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #262932 0%, #111318 70%, #08090c 100%);
+            border: 2px solid #1d2029;
+            position: relative;
+            transition: background 0.04s linear, box-shadow 0.04s linear, border-color 0.04s linear;
+        }
+
+        /* Lamba İç Izgara Efekti (Gerçekçi LED görünümü) */
+        .bulb::after {
+            content: '';
+            position: absolute;
+            inset: 3px;
+            border-radius: 50%;
+            background-image: radial-gradient(rgba(0,0,0,0.45) 1px, transparent 1px);
+            background-size: 4px 4px;
+            opacity: 0.6;
+        }
+
+        /* Yanan Kırmızı F1 Işığı */
+        .light-pod.lit .bulb.main-red {
+            background: radial-gradient(circle at 35% 35%, #ff6b66 0%, #ff1e17 45%, #b80000 100%);
+            border-color: #ff524d;
+            box-shadow: 
+                0 0 18px var(--f1-red),
+                0 0 38px var(--f1-red-glow),
+                inset 0 0 8px #fff;
+        }
+
+        /* Jump Start Durumunda Sarı/Kırmızı Uyarı */
+        .light-pod.penalty .bulb.top-amber {
+            background: radial-gradient(circle at 35% 35%, #ffe082 0%, #ffab00 50%, #c67100 100%);
+            border-color: #ffd54f;
+            box-shadow: 0 0 16px rgba(255, 171, 0, 0.8);
+        }
+
+        /* Etkileşim Alanı (Tek Kişilik Mod) */
+        .arena-single {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            border-radius: 24px;
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px dashed rgba(255, 255, 255, 0.12);
+            margin: 8px 0;
+            padding: 20px;
+            cursor: pointer;
+            position: relative;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+
+        .arena-single.ready-state {
+            border-color: rgba(225, 6, 0, 0.45);
+            background: rgba(225, 6, 0, 0.04);
+        }
+
+        .arena-single.go-state {
+            border-color: rgba(0, 230, 118, 0.5);
+            background: rgba(0, 230, 118, 0.05);
+        }
+
+        .status-label {
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .time-display {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(2.8rem, 11vw, 4.4rem);
+            font-weight: 800;
+            letter-spacing: -1.5px;
+            line-height: 1.05;
+            color: #fff;
+            text-shadow: 0 4px 24px rgba(0,0,0,0.5);
+        }
+
+        .time-display.jump-text {
+            color: var(--f1-red);
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: clamp(2.1rem, 8.5vw, 3.2rem);
+            letter-spacing: 0.5px;
+        }
+
+        .time-display.fast-text {
+            color: var(--f1-green);
+        }
+
+        .feedback-badge {
+            margin-top: 12px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.08);
+            color: #e5e7eb;
+            display: inline-block;
+        }
+
+        /* Pilot Tepki Fotoğrafı Kartı */
+        .driver-card {
+            margin-top: 14px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            animation: popDriver 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .driver-card.visible {
+            display: flex;
+        }
+
+        .driver-avatar {
+            width: 96px;
+            height: 96px;
+            border-radius: 20px;
+            object-fit: cover;
+            object-position: center top;
+            border: 2.5px solid var(--f1-red);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65), 0 0 16px rgba(225, 6, 0, 0.35);
+            background: #181b23;
+        }
+
+        .driver-fallback {
+            width: 96px;
+            height: 96px;
+            border-radius: 20px;
+            border: 2.5px solid var(--f1-red);
+            background: linear-gradient(135deg, #1f2430 0%, #11131a 100%);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Chakra Petch', sans-serif;
+            font-weight: 700;
+            font-size: 1.4rem;
+            color: #fff;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+        }
+
+        .driver-fallback span {
+            font-size: 0.62rem;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+            margin-top: 2px;
+        }
+
+        @keyframes popDriver {
+            0% { opacity: 0; transform: scale(0.75) translateY(8px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .tap-hint {
+            margin-top: 18px;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            animation: pulseHint 2s infinite;
+        }
+
+        @keyframes pulseHint {
+            0%, 100% { opacity: 0.55; }
+            50% { opacity: 1; }
+        }
+
+        /* 2 Kişilik Kapışma (1v1 Split Screen) Alanı */
+        .arena-1v1 {
+            flex: 1;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            margin: 6px 0;
+        }
+
+        .arena-1v1.visible {
+            display: flex;
+        }
+
+        /* 4 Kişilik Kapışma Alanı */
+        .arena-4p {
+            flex: 1;
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            margin: 6px 0;
+        }
+
+        .arena-4p.visible {
+            display: flex;
+        }
+
+        .players-row {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .arena-4p .gantry-wrapper {
+            margin: 0;
+            width: 100%;
+        }
+
+        .arena-4p .gantry-beam {
+            width: min(88%, 340px);
+        }
+
+        .arena-4p .lights-container {
+            width: min(92%, 350px);
+            padding: 8px;
+        }
+
+        .player-pad.p3 { border-color: rgba(192, 132, 252, 0.35); }
+        .player-pad.p4 { border-color: rgba(52, 211, 153, 0.35); }
+        .player-pad.p1-4p, .player-pad.p2-4p { transform: rotate(180deg); }
+        .p3 .p-tag { background: rgba(192, 132, 252, 0.2); color: #e9d5ff; }
+        .p4 .p-tag { background: rgba(52, 211, 153, 0.2); color: #a7f3d0; }
+
+        .arena-4p .p-time { font-size: 1.4rem; }
+        .arena-4p .p-sub { font-size: 0.72rem; }
+        .arena-4p .p-tag { font-size: 0.68rem; padding: 2px 8px; }
+
+        /* 1v1 Modda Işık Köprüsü Ortaya Geldiğinde İnce Ayar */
+        .arena-1v1 .gantry-wrapper {
+            margin: 0;
+            width: 100%;
+        }
+
+        .arena-1v1 .gantry-beam {
+            width: min(88%, 340px);
+        }
+
+        .arena-1v1 .lights-container {
+            width: min(92%, 350px);
+            padding: 8px;
+        }
+
+        .player-pad {
+            flex: 1;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1.5px solid rgba(255, 255, 255, 0.14);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            text-align: center;
+            position: relative;
+            cursor: pointer;
+        }
+
+        /* Üstteki oyuncu karşılıklı oynarken düz okusun diye 180 derece çevrilir */
+        .player-pad.p1 {
+            transform: rotate(180deg);
+            border-color: rgba(56, 189, 248, 0.3);
+        }
+
+        .player-pad.p2 {
+            border-color: rgba(251, 146, 60, 0.3);
+        }
+
+        .player-pad.winner {
+            background: rgba(0, 230, 118, 0.14);
+            border-color: var(--f1-green);
+        }
+
+        .player-pad.loser-jump {
+            background: rgba(225, 6, 0, 0.16);
+            border-color: var(--f1-red);
+        }
+
+        .p-tag {
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            padding: 3px 10px;
+            border-radius: 8px;
+            margin-bottom: 6px;
+        }
+
+        .p1 .p-tag { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+        .p2 .p-tag { background: rgba(251, 146, 60, 0.2); color: #fdba74; }
+
+        .p-time {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 2rem;
+            font-weight: 800;
+        }
+
+        .p-sub {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .center-1v1-bar {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            z-index: 20;
+        }
+
+        .start-1v1-btn {
+            background: var(--f1-red);
+            color: white;
+            border: none;
+            padding: 10px 22px;
+            border-radius: 14px;
+            font-family: 'Chakra Petch', sans-serif;
+            font-weight: 700;
+            font-size: 0.95rem;
+            letter-spacing: 0.8px;
+            box-shadow: 0 4px 18px rgba(225, 6, 0, 0.45);
+            cursor: pointer;
+        }
+
+        .start-1v1-btn:active {
+            transform: scale(0.96);
+        }
+
+        /* Alt Telemetri İstatistik Kartları */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 10px;
+            z-index: 20;
+        }
+
+        .stat-card {
+            background: rgba(24, 27, 35, 0.85);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 10px 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .stat-title {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .stat-value.best {
+            color: var(--f1-green);
+        }
+
+        .reset-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            border-radius: 16px;
+            padding: 0 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .reset-btn:active {
+            background: rgba(225, 6, 0, 0.2);
+            color: #fff;
+            border-color: var(--f1-red);
+        }
+
+        /* Kullanıcı Adı ve Liderlik Tablosu (Leaderboard) Modalları */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 6, 9, 0.82);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 18px;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+            animation: popDriver 0.2s ease forwards;
+        }
+
+        .modal-card {
+            width: min(100%, 380px);
+            background: rgba(18, 20, 27, 0.96);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .modal-title {
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: #fff;
+        }
+
+        .modal-sub {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        .modal-input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1.5px solid rgba(255, 255, 255, 0.16);
+            border-radius: 14px;
+            padding: 12px 14px;
+            color: #fff;
+            font-size: 0.95rem;
+            font-weight: 600;
+            outline: none;
+            -webkit-user-select: text;
+            user-select: text;
+        }
+
+        .modal-input:focus {
+            border-color: var(--f1-red);
+            background: rgba(255, 255, 255, 0.09);
+        }
+
+        .modal-primary-btn {
+            width: 100%;
+            background: var(--f1-red);
+            color: #fff;
+            border: none;
+            border-radius: 14px;
+            padding: 12px 16px;
+            font-family: 'Chakra Petch', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(225, 6, 0, 0.4);
+        }
+
+        .modal-primary-btn:active {
+            transform: scale(0.97);
+        }
+
+        .modal-secondary-btn {
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: var(--text-main);
+            border-radius: 12px;
+            padding: 8px 12px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .lb-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 52vh;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+
+        .lb-row {
+            display: grid;
+            grid-template-columns: 30px 1fr auto;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+        }
+
+        .lb-row.me {
+            background: rgba(225, 6, 0, 0.14);
+            border-color: rgba(225, 6, 0, 0.45);
+        }
+
+        .lb-rank {
+            font-family: 'Chakra Petch', sans-serif;
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        .lb-row:nth-child(1) .lb-rank { color: #fcd700; }
+        .lb-row:nth-child(2) .lb-rank { color: #e5e7eb; }
+        .lb-row:nth-child(3) .lb-rank { color: #f59e0b; }
+
+        .lb-name {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #fff;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .lb-score {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: var(--f1-green);
+        }
+
+        .lb-empty {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            padding: 18px 8px;
+        }
+
+        /* Küçük ekranlı telefonlar için ince ayar */
+        @media (max-height: 670px) {
+            .lights-container { padding: 8px; gap: 8px; }
+            .light-pod { padding: 6px; gap: 6px; }
+            .time-display { font-size: 2.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <!-- Sağ Üst Köşe Minimal Yüzen Kontroller -->
+    <div class="floating-controls">
+        <button id="modeBtn" class="pill-btn" aria-label="Oyun Modu Değiştir">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span id="modeLabel">1 Kişi</span>
+        </button>
+
+        <button id="leaderboardBtn" class="pill-btn icon-only" aria-label="Liderlik Tablosu" title="Liderlik Tablosu">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        </button>
+
+        <button id="soundBtn" class="pill-btn icon-only active" aria-label="Sesi Aç veya Kapat">
+            <svg id="soundIconOn" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            <svg id="soundIconOff" style="display:none;" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+
+        <button id="settingsBtn" class="pill-btn" aria-label="Ayarlar">
+            <span id="currentThemeDot" class="swatch-dot" style="background:#e10600;"></span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+    </div>
+
+    <!-- Ayarlar Açılır Menüsü (Dil & Renk Teması) -->
+    <div id="settingsMenu" class="settings-menu" role="menu">
+        <div id="langSectionTitle" class="settings-section-title">Dil / Language</div>
+        <div class="lang-switch-group">
+            <button class="lang-option" data-lang="tr">🇹🇷 Türkçe</button>
+            <button class="lang-option" data-lang="en">🇬🇧 English</button>
+        </div>
+
+        <div class="menu-divider"></div>
+
+        <div id="themeSectionTitle" class="settings-section-title">Takım Teması</div>
+        <div class="theme-list">
+            <button class="theme-option" data-theme="classic" data-color="#e10600"><span class="swatch-dot" style="background:#e10600;"></span><span data-t-key="themeClassic">Klasik (FIA)</span></button>
+            <button class="theme-option" data-theme="ferrari" data-color="#ff2800"><span class="swatch-dot" style="background:#ff2800;"></span><span data-t-key="themeFerrari">Ferrari Kırmızısı</span></button>
+            <button class="theme-option" data-theme="aston" data-color="#006f62"><span class="swatch-dot" style="background:#006f62;"></span>Aston Martin</button>
+            <button class="theme-option" data-theme="mclaren" data-color="#ff8000"><span class="swatch-dot" style="background:#ff8000;"></span>McLaren Papaya</button>
+            <button class="theme-option" data-theme="mercedes" data-color="#00d2be"><span class="swatch-dot" style="background:#00d2be;"></span>Mercedes Petronas</button>
+            <button class="theme-option" data-theme="redbull" data-color="#1e41ff"><span class="swatch-dot" style="background:#1e41ff;"></span>Red Bull Racing</button>
+        </div>
+    </div>
+
+    <!-- Gerçekçi 5 Sütunlu F1 Start Işık Köprüsü -->
+    <section id="gantryWrapper" class="gantry-wrapper" aria-hidden="true">
+        <div class="gantry-beam"></div>
+        <div class="lights-container" id="gantry">
+            <!-- 5 Sütun, her birinde 2 üst sarı/kapalı ve 2 ana kırmızı lamba -->
+            <div class="light-pod" data-col="0">
+                <div class="bulb top-amber"></div>
+                <div class="bulb top-amber"></div>
+                <div class="bulb main-red"></div>
+                <div class="bulb main-red"></div>
+            </div>
+            <div class="light-pod" data-col="1">
+                <div class="bulb top-amber"></div>
+                <div class="bulb top-amber"></div>
+                <div class="bulb main-red"></div>
+                <div class="bulb main-red"></div>
+            </div>
+            <div class="light-pod" data-col="2">
+                <div class="bulb top-amber"></div>
+                <div class="bulb top-amber"></div>
+                <div class="bulb main-red"></div>
+                <div class="bulb main-red"></div>
+            </div>
+            <div class="light-pod" data-col="3">
+                <div class="bulb top-amber"></div>
+                <div class="bulb top-amber"></div>
+                <div class="bulb main-red"></div>
+                <div class="bulb main-red"></div>
+            </div>
+            <div class="light-pod" data-col="4">
+                <div class="bulb top-amber"></div>
+                <div class="bulb top-amber"></div>
+                <div class="bulb main-red"></div>
+                <div class="bulb main-red"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TEK KİŞİLİK MOD ALANI -->
+    <main id="singleArena" class="arena-single">
+        <div id="statusLabel" class="status-label">START GRIDİ HAZIR</div>
+        <div id="timeDisplay" class="time-display">0.000 sn</div>
+        <div id="feedbackBadge" class="feedback-badge">Işıklar sönünce ekrana dokun!</div>
+        <div id="driverCard" class="driver-card">
+            <img id="driverImg" class="driver-avatar" alt="F1 Pilot" />
+            <div id="driverFallback" class="driver-fallback">
+                <div id="driverInitials">--</div>
+                <span>PİLOT</span>
+            </div>
+        </div>
+        <div id="tapHint" class="tap-hint">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+            Başlamak için dokun
+        </div>
+    </main>
+
+    <!-- 2 Kişilik (1v1) KAPIŞMA ALANI -->
+    <section id="versusArena" class="arena-1v1">
+        <!-- 1. Oyuncu (Üst - Karşılıklı oynayış için ters çevrilmiş) -->
+        <div id="padP1" class="player-pad p1">
+            <span id="p1Tag" class="p-tag">PİLOT 1 (ÜST)</span>
+            <div id="p1Time" class="p-time">HAZIR</div>
+            <div id="p1Sub" class="p-sub">Işıklar sönünce kendi alanına bas</div>
+        </div>
+
+        <!-- Ortadaki Işıklar ve Başlatma Butonu -->
+        <div id="center1v1Bar" class="center-1v1-bar">
+            <button id="start1v1Btn" class="start-1v1-btn">YARIŞI BAŞLAT</button>
+        </div>
+
+        <!-- 2. Oyuncu (Alt) -->
+        <div id="padP2" class="player-pad p2">
+            <span id="p2Tag" class="p-tag">PİLOT 2 (ALT)</span>
+            <div id="p2Time" class="p-time">HAZIR</div>
+            <div id="p2Sub" class="p-sub">Işıklar sönünce kendi alanına bas</div>
+        </div>
+    </section>
+
+    <!-- 4 KİŞİLİK KAPIŞMA ALANI -->
+    <section id="fourPlayerArena" class="arena-4p">
+        <div class="players-row">
+            <div id="pad4p1" class="player-pad p1 p1-4p">
+                <span id="p4p1Tag" class="p-tag">PİLOT 1</span>
+                <div id="p4p1Time" class="p-time">HAZIR</div>
+                <div id="p4p1Sub" class="p-sub">Işıklar sönünce bas</div>
+            </div>
+            <div id="pad4p2" class="player-pad p2 p2-4p">
+                <span id="p4p2Tag" class="p-tag">PİLOT 2</span>
+                <div id="p4p2Time" class="p-time">HAZIR</div>
+                <div id="p4p2Sub" class="p-sub">Işıklar sönünce bas</div>
+            </div>
+        </div>
+
+        <div id="center4pBar" class="center-1v1-bar">
+            <button id="start4pBtn" class="start-1v1-btn">YARIŞI BAŞLAT</button>
+        </div>
+
+        <div class="players-row">
+            <div id="pad4p3" class="player-pad p3">
+                <span id="p4p3Tag" class="p-tag">PİLOT 3</span>
+                <div id="p4p3Time" class="p-time">HAZIR</div>
+                <div id="p4p3Sub" class="p-sub">Işıklar sönünce bas</div>
+            </div>
+            <div id="pad4p4" class="player-pad p4">
+                <span id="p4p4Tag" class="p-tag">PİLOT 4</span>
+                <div id="p4p4Time" class="p-time">HAZIR</div>
+                <div id="p4p4Sub" class="p-sub">Işıklar sönünce bas</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Alt Telemetri / İstatistik Çubuğu -->
+    <footer id="statsFooter" class="stats-bar">
+        <div class="stat-card">
+            <span id="bestTitle" class="stat-title">En İyi Derece</span>
+            <span id="bestTimeVal" class="stat-value best">--.--- sn</span>
+        </div>
+        <div class="stat-card">
+            <span id="avgTitle" class="stat-title">Son 5 Ortalaması</span>
+            <span id="avgTimeVal" class="stat-value">--.--- sn</span>
+        </div>
+        <button id="resetStatsBtn" class="reset-btn" title="İstatistikleri Sıfırla" aria-label="İstatistikleri Sıfırla">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+    </footer>
+
+    <!-- Pilot Adı (Kullanıcı Adı) Giriş Modalı -->
+    <div id="nameModal" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div id="nameModalTitle" class="modal-title">🏎️ Pilot Adını Gir</div>
+            </div>
+            <p id="nameModalSub" class="modal-sub">Yaptığın en iyi refleks dereceleri bu isimle liderlik tablosuna kaydedilecek.</p>
+            <input id="playerNameInput" class="modal-input" type="text" maxlength="20" placeholder="Örn: Kaplan" autocomplete="off" />
+            <button id="saveNameBtn" class="modal-primary-btn">PİSTE ÇIK</button>
+        </div>
+    </div>
+
+    <!-- Liderlik Tablosu (Leaderboard) Modalı -->
+    <div id="leaderboardModal" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div id="lbTitle" class="modal-title">🏆 Liderlik Tablosu</div>
+                <button id="changeNameBtn" class="modal-secondary-btn">İsim Değiştir</button>
+            </div>
+            <div id="lbList" class="lb-list"></div>
+            <button id="closeLbBtn" class="modal-primary-btn">KAPAT</button>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+
+    async function initOnlineLeaderboard(onData) {
+        if (typeof __firebase_config === 'undefined') return;
+        try {
+            const firebaseConfig = JSON.parse(__firebase_config);
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+            currentUser = auth.currentUser;
+            if (!currentUser) return;
+
+            const lbCol = collection(db, 'artifacts', appId, 'public', 'data', 'leaderboard');
+            onSnapshot(lbCol, (snapshot) => {
+                const items = [];
+                snapshot.forEach((docSnap) => {
+                    const d = docSnap.data();
+                    if (d && typeof d.time === 'number' && d.name) {
+                        items.push({ name: String(d.name), time: d.time, ts: d.ts || 0 });
+                    }
+                });
+                items.sort((a, b) => a.time - b.time);
+                onData(items.slice(0, 20));
+            }, (err) => {
+                console.error('Leaderboard sync error:', err);
+            });
+        } catch (e) {
+            console.error('Online leaderboard init error:', e);
+        }
+    }
+
+    async function pushOnlineScore(entry) {
+        if (!db || !currentUser) return;
+        try {
+            const lbCol = collection(db, 'artifacts', appId, 'public', 'data', 'leaderboard');
+            await addDoc(lbCol, {
+                name: entry.name,
+                time: entry.time,
+                ts: entry.ts,
+                uid: currentUser.uid
+            });
+        } catch (e) {
+            console.error('Score upload error:', e);
+        }
+    }
+
+    window.__f1OnlineLB = { init: initOnlineLeaderboard, push: pushOnlineScore };
+    window.dispatchEvent(new Event('f1-online-ready'));
+</script>
+
+<script>
+    const I18N = {
+        tr: {
+            unit: 'sn',
+            mode1p: '1 Kişi',
+            mode1v1: '1v1 Mod',
+            mode4p: '4 Kişi',
+            langSection: 'Dil / Language',
+            themeSection: 'Takım Teması',
+            themeClassic: 'Klasik (FIA)',
+            themeFerrari: 'Ferrari Kırmızısı',
+            gridReady: 'START GRIDİ HAZIR',
+            tapWhenOut: 'Işıklar sönünce ekrana dokun!',
+            tapToStart: ' Başlamak için dokun',
+            watchLights: 'IŞIKLARI TAKİP ET...',
+            wait: 'BEKLE',
+            dontJump: 'Sakın erken kalkma!',
+            lightsOutGo: 'LIGHTS OUT AND AWAY WE GO!',
+            goBtn: 'BAS!',
+            stewardsDecision: 'FIA HAKEM KARARI',
+            jumpStart: 'JUMP START!',
+            jumpPenalty: 'Erken Kalkış • +5 Saniye Pit Cezası',
+            tapToRetry: ' Tekrar denemek için dokun',
+            reactionTime: 'TEPKİ SÜREN',
+            tapNewStart: ' Yeni start için dokun',
+            p1Tag: 'PİLOT 1 (ÜST)',
+            p2Tag: 'PİLOT 2 (ALT)',
+            p4Tags: ['PİLOT 1', 'PİLOT 2', 'PİLOT 3', 'PİLOT 4'],
+            eliminatedJump: 'Erken kalktı! Elendi',
+            rankLabel: (rank) => `${rank}. SIRA`,
+            ready: 'HAZIR',
+            tapOwnPad: 'Işıklar sönünce bas',
+            startRace: 'YARIŞI BAŞLAT',
+            waitDots: 'BEKLE...',
+            lightsOn: 'IŞIKLAR YANIYOR...',
+            battleStarted: 'KAPIŞMA BAŞLADI!',
+            youJumpedLost: 'Erken kalktın ve kaybettin!',
+            won: 'KAZANDI!',
+            opponentJumped: 'Rakip erken kalktı',
+            rematch: 'TEKRAR KAPIŞ',
+            wonBy: (diff) => `KAZANDI! (+${diff} sn fark)`,
+            bestTime: 'En İyi Derece',
+            avgTime: 'Son 5 Ortalaması',
+            pilotBadge: 'PİLOT',
+            nameModalTitle: '🏎️ Pilot Adını Gir',
+            nameModalSub: 'Yaptığın en iyi refleks dereceleri bu isimle liderlik tablosuna kaydedilecek.',
+            namePlaceholder: 'Örn: Kaplan',
+            saveNameBtn: 'PİSTE ÇIK',
+            lbTitle: '🏆 Liderlik Tablosu',
+            changeNameBtn: 'İsim Değiştir',
+            closeLbBtn: 'KAPAT',
+            lbEmpty: 'Henüz kayıtlı derece yok. İlk startı sen ver!',
+            pilots: {
+                alonso: "Bravo, sen Fernando Alonso'sun! (İnsanüstü refleks)",
+                verstappen: "Bravo, sen tam bir Max Verstappen'sin!",
+                leclerc: "Harika kalkış! Sen tam bir Charles Leclerc'sin.",
+                hamilton: "Çok temiz! Sen tam bir Lewis Hamilton'sın.",
+                piastri: "Buz gibi soğukkanlı! Sen tam bir Oscar Piastri'sin.",
+                bottas: "Biraz geç kaldın, Valtteri Bottas gibi kalktın.",
+                stroll: "Uykuda yakalandın! Tam bir Lance Stroll kalkışı..."
+            }
+        },
+        en: {
+            unit: 'sec',
+            mode1p: '1 Player',
+            mode1v1: '1v1 Mode',
+            mode4p: '4 Players',
+            langSection: 'Language / Dil',
+            themeSection: 'Team Theme',
+            themeClassic: 'Classic (FIA)',
+            themeFerrari: 'Ferrari Red',
+            gridReady: 'STARTING GRID READY',
+            tapWhenOut: 'Tap the screen when lights go out!',
+            tapToStart: ' Tap to start',
+            watchLights: 'WATCH THE LIGHTS...',
+            wait: 'WAIT',
+            dontJump: 'Do not jump the start!',
+            lightsOutGo: 'LIGHTS OUT AND AWAY WE GO!',
+            goBtn: 'GO!',
+            stewardsDecision: 'FIA STEWARDS DECISION',
+            jumpStart: 'JUMP START!',
+            jumpPenalty: 'False Start • +5s Pit Penalty',
+            tapToRetry: ' Tap to try again',
+            reactionTime: 'REACTION TIME',
+            tapNewStart: ' Tap for new start',
+            p1Tag: 'DRIVER 1 (TOP)',
+            p2Tag: 'DRIVER 2 (BOTTOM)',
+            p4Tags: ['DRIVER 1', 'DRIVER 2', 'DRIVER 3', 'DRIVER 4'],
+            eliminatedJump: 'Jump start! Eliminated',
+            rankLabel: (rank) => `#${rank} PLACE`,
+            ready: 'READY',
+            tapOwnPad: 'Tap when lights go out',
+            startRace: 'START RACE',
+            waitDots: 'WAIT...',
+            lightsOn: 'LIGHTS ON...',
+            battleStarted: 'BATTLE STARTED!',
+            youJumpedLost: 'You jumped the start and lost!',
+            won: 'WINNER!',
+            opponentJumped: 'Opponent jumped the start',
+            rematch: 'REMATCH',
+            wonBy: (diff) => `WINNER! (+${diff} sec gap)`,
+            bestTime: 'Best Time',
+            avgTime: 'Last 5 Average',
+            pilotBadge: 'DRIVER',
+            nameModalTitle: '🏎️ Enter Driver Name',
+            nameModalSub: 'Your best reflex times will be saved to the leaderboard under this name.',
+            namePlaceholder: 'e.g. Max',
+            saveNameBtn: 'HIT THE TRACK',
+            lbTitle: '🏆 Leaderboard',
+            changeNameBtn: 'Change Name',
+            closeLbBtn: 'CLOSE',
+            lbEmpty: 'No times recorded yet. Be the first on the grid!',
+            pilots: {
+                alonso: "Bravo, you are Fernando Alonso! (Superhuman reflexes)",
+                verstappen: "Bravo, you are just like Max Verstappen!",
+                leclerc: "Great launch! You're a true Charles Leclerc.",
+                hamilton: "Super clean! You're just like Lewis Hamilton.",
+                piastri: "Ice cold! You're a true Oscar Piastri.",
+                bottas: "A bit slow off the line, like Valtteri Bottas.",
+                stroll: "Caught asleep! Classic Lance Stroll launch..."
+            }
+        }
+    };
+
+    /**
+     * F1 Lights Out - Sıfır Gecikmeli Mobil Refleks Oyunu
+     * Web Audio API ile harici ses dosyası gerektirmeden gerçekçi F1 start sesleri üretir.
+     */
+    class F1ReflexGame {
+        constructor() {
+            // Oyun Durumları: 'IDLE' | 'SEQUENCE' | 'HOLDING' | 'GO' | 'RESULT'
+            this.state = 'IDLE';
+            this.gameMode = '1p'; // '1p' | '1v1' | '4p'
+            this.is1v1 = false;
+            this.soundEnabled = true;
+
+            // Zamanlayıcı referansları
+            this.timers = [];
+            this.lightsOutTimestamp = 0;
+
+            // 1v1 ve 4P Oyuncu durumları
+            this.p1Result = null;
+            this.p2Result = null;
+            this.p4Results = [null, null, null, null];
+            this.p4FinishOrder = 0;
+
+            // DOM Referansları
+            this.appEl = document.getElementById('app');
+            this.gantryWrapper = document.getElementById('gantryWrapper');
+            this.center1v1Bar = document.getElementById('center1v1Bar');
+            this.center4pBar = document.getElementById('center4pBar');
+            this.pods = Array.from(document.querySelectorAll('.light-pod'));
+
+            // Tek kişilik DOM
+            this.singleArena = document.getElementById('singleArena');
+            this.statusLabel = document.getElementById('statusLabel');
+            this.timeDisplay = document.getElementById('timeDisplay');
+            this.feedbackBadge = document.getElementById('feedbackBadge');
+            this.driverCard = document.getElementById('driverCard');
+            this.driverImg = document.getElementById('driverImg');
+            this.driverFallback = document.getElementById('driverFallback');
+            this.driverInitials = document.getElementById('driverInitials');
+            this.tapHint = document.getElementById('tapHint');
+
+            // Görsel yüklenemezse kırık ikon yerine pilot baş harflerini göster
+            this.driverImg.addEventListener('error', () => {
+                // Eğer yerel dosya yoksa (örneğin canlı önizlemede), Wikipedia/Wikimedia F1 pilot portresini dene
+                const fallbackUrl = this.driverImg.dataset.fallbackUrl;
+                if (fallbackUrl && this.driverImg.src !== fallbackUrl) {
+                    this.driverImg.src = fallbackUrl;
+                } else {
+                    this.driverImg.style.display = 'none';
+                    this.driverFallback.style.display = 'flex';
+                }
+            });
+
+            // 1v1 DOM
+            this.versusArena = document.getElementById('versusArena');
+            this.padP1 = document.getElementById('padP1');
+            this.padP2 = document.getElementById('padP2');
+            this.p1TagEl = document.getElementById('p1Tag');
+            this.p2TagEl = document.getElementById('p2Tag');
+            this.p1TimeEl = document.getElementById('p1Time');
+            this.p1SubEl = document.getElementById('p1Sub');
+            this.p2TimeEl = document.getElementById('p2Time');
+            this.p2SubEl = document.getElementById('p2Sub');
+            this.start1v1Btn = document.getElementById('start1v1Btn');
+
+            // 4P DOM
+            this.fourPlayerArena = document.getElementById('fourPlayerArena');
+            this.start4pBtn = document.getElementById('start4pBtn');
+            this.p4Pads = [
+                document.getElementById('pad4p1'),
+                document.getElementById('pad4p2'),
+                document.getElementById('pad4p3'),
+                document.getElementById('pad4p4')
+            ];
+            this.p4Tags = [
+                document.getElementById('p4p1Tag'),
+                document.getElementById('p4p2Tag'),
+                document.getElementById('p4p3Tag'),
+                document.getElementById('p4p4Tag')
+            ];
+            this.p4Times = [
+                document.getElementById('p4p1Time'),
+                document.getElementById('p4p2Time'),
+                document.getElementById('p4p3Time'),
+                document.getElementById('p4p4Time')
+            ];
+            this.p4Subs = [
+                document.getElementById('p4p1Sub'),
+                document.getElementById('p4p2Sub'),
+                document.getElementById('p4p3Sub'),
+                document.getElementById('p4p4Sub')
+            ];
+
+            // Kontroller & İstatistik DOM
+            this.settingsBtn = document.getElementById('settingsBtn');
+            this.settingsMenu = document.getElementById('settingsMenu');
+            this.currentThemeDot = document.getElementById('currentThemeDot');
+            this.themeOptions = Array.from(document.querySelectorAll('.theme-option'));
+            this.langOptions = Array.from(document.querySelectorAll('.lang-option'));
+            this.langSectionTitle = document.getElementById('langSectionTitle');
+            this.themeSectionTitle = document.getElementById('themeSectionTitle');
+            this.modeBtn = document.getElementById('modeBtn');
+            this.modeLabel = document.getElementById('modeLabel');
+            this.soundBtn = document.getElementById('soundBtn');
+            this.soundIconOn = document.getElementById('soundIconOn');
+            this.soundIconOff = document.getElementById('soundIconOff');
+            this.statsFooter = document.getElementById('statsFooter');
+            this.bestTitle = document.getElementById('bestTitle');
+            this.avgTitle = document.getElementById('avgTitle');
+            this.bestTimeVal = document.getElementById('bestTimeVal');
+            this.avgTimeVal = document.getElementById('avgTimeVal');
+            this.resetStatsBtn = document.getElementById('resetStatsBtn');
+
+            // Kullanıcı Adı ve Leaderboard DOM
+            this.leaderboardBtn = document.getElementById('leaderboardBtn');
+            this.nameModal = document.getElementById('nameModal');
+            this.nameModalTitle = document.getElementById('nameModalTitle');
+            this.nameModalSub = document.getElementById('nameModalSub');
+            this.playerNameInput = document.getElementById('playerNameInput');
+            this.saveNameBtn = document.getElementById('saveNameBtn');
+            this.leaderboardModal = document.getElementById('leaderboardModal');
+            this.lbTitle = document.getElementById('lbTitle');
+            this.lbList = document.getElementById('lbList');
+            this.changeNameBtn = document.getElementById('changeNameBtn');
+            this.closeLbBtn = document.getElementById('closeLbBtn');
+
+            // Audio Context
+            this.audioCtx = null;
+
+            // Kayıtlı Kullanıcı Adı ve Leaderboard
+            this.playerName = (localStorage.getItem('f1_player_name') || '').trim();
+            this.leaderboard = this.loadLeaderboard();
+
+            // Kayıtlı Dil ve Renk Temasını Yükle
+            this.lang = localStorage.getItem('f1_lang') || 'tr';
+            this.currentTheme = localStorage.getItem('f1_color_theme') || 'classic';
+            this.applyTheme(this.currentTheme);
+
+            // Kayıtlı İstatistikleri Yükle
+            this.stats = this.loadStats();
+            this.applyLanguage(this.lang);
+
+            // Olay Dinleyicileri
+            this.bindEvents();
+
+            // Çevrimiçi Liderlik Tablosunu Başlat
+            const startSync = () => {
+                if (window.__f1OnlineLB) {
+                    window.__f1OnlineLB.init((items) => {
+                        this.leaderboard = items;
+                        this.saveLeaderboard();
+                        if (this.leaderboardModal.classList.contains('open')) {
+                            this.renderLeaderboard();
+                        }
+                    });
+                }
+            };
+            if (window.__f1OnlineLB) startSync();
+            else window.addEventListener('f1-online-ready', startSync, { once: true });
+
+            // Siteye ilk girişte kullanıcı adı yoksa sor
+            if (!this.playerName) {
+                this.openNameModal();
+            }
+        }
+
+        t() {
+            return I18N[this.lang] || I18N.tr;
+        }
+
+        applyLanguage(langKey) {
+            this.lang = I18N[langKey] ? langKey : 'tr';
+            document.documentElement.lang = this.lang;
+            const tr = this.t();
+
+            this.langOptions.forEach(btn => {
+                btn.classList.toggle('selected', btn.dataset.lang === this.lang);
+            });
+
+            this.langSectionTitle.textContent = tr.langSection;
+            this.themeSectionTitle.textContent = tr.themeSection;
+            document.querySelector('[data-t-key="themeClassic"]').textContent = tr.themeClassic;
+            document.querySelector('[data-t-key="themeFerrari"]').textContent = tr.themeFerrari;
+            document.querySelector('#driverFallback span').textContent = tr.pilotBadge;
+
+            this.modeLabel.textContent = this.gameMode === '4p' ? tr.mode4p : (this.gameMode === '1v1' ? tr.mode1v1 : tr.mode1p);
+            this.bestTitle.textContent = tr.bestTime;
+            this.avgTitle.textContent = tr.avgTime;
+            this.p1TagEl.textContent = tr.p1Tag;
+            this.p2TagEl.textContent = tr.p2Tag;
+            this.p4Tags.forEach((el, idx) => { el.textContent = tr.p4Tags[idx]; });
+
+            this.nameModalTitle.textContent = tr.nameModalTitle;
+            this.nameModalSub.textContent = tr.nameModalSub;
+            this.playerNameInput.placeholder = tr.namePlaceholder;
+            this.saveNameBtn.textContent = tr.saveNameBtn;
+            this.lbTitle.textContent = tr.lbTitle;
+            this.changeNameBtn.textContent = tr.changeNameBtn;
+            this.closeLbBtn.textContent = tr.closeLbBtn;
+
+            if (this.state === 'IDLE') {
+                this.resetSingleUI();
+                this.reset1v1UI();
+                this.reset4pUI();
+            }
+
+            this.updateStatsUI();
+
+            try {
+                localStorage.setItem('f1_lang', this.lang);
+            } catch (e) {}
+        }
+
+        applyTheme(themeKey) {
+            document.body.classList.remove('theme-ferrari', 'theme-aston', 'theme-mclaren', 'theme-mercedes', 'theme-redbull');
+            if (themeKey !== 'classic') {
+                document.body.classList.add(`theme-${themeKey}`);
+            }
+            this.themeOptions.forEach(opt => {
+                const isSelected = opt.dataset.theme === themeKey;
+                opt.classList.toggle('selected', isSelected);
+                if (isSelected) {
+                    this.currentThemeDot.style.background = opt.dataset.color;
+                }
+            });
+            this.currentTheme = themeKey;
+            try {
+                localStorage.setItem('f1_color_theme', themeKey);
+            } catch (e) {}
+        }
+
+        // --- WEB AUDIO API SES SENTEZLEYİCİ ---
+        initAudio() {
+            if (!this.audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                this.audioCtx = new AudioContext();
+            }
+            if (this.audioCtx.state === 'suspended') {
+                this.audioCtx.resume();
+            }
+        }
+
+        playBeep(freq = 440, duration = 0.12, type = 'sine', gainVal = 0.18) {
+            if (!this.soundEnabled) return;
+            this.initAudio();
+            const now = this.audioCtx.currentTime;
+            const osc = this.audioCtx.createOscillator();
+            const gain = this.audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(gainVal, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            osc.connect(gain);
+            gain.connect(this.audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+        }
+
+        // Gerçek F1 TV Yayınındaki İkonik Pes-Tiz Çift Notalı ("du-duu") Işık Yanış Sesi
+        playF1LightPulse(lightIndex = 0) {
+            if (!this.soundEnabled) return;
+            this.initAudio();
+            const now = this.audioCtx.currentTime;
+            const pitchOffset = lightIndex * 12;
+
+            const playBroadcastTone = (startTime, freq, dur, peakGain) => {
+                const oscMain = this.audioCtx.createOscillator();
+                const oscSub = this.audioCtx.createOscillator();
+                const filter = this.audioCtx.createBiquadFilter();
+                const gain = this.audioCtx.createGain();
+
+                oscMain.type = 'triangle';
+                oscMain.frequency.setValueAtTime(freq, startTime);
+
+                oscSub.type = 'sine';
+                oscSub.frequency.setValueAtTime(freq * 0.5, startTime);
+
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(1600, startTime);
+
+                gain.gain.setValueAtTime(0.001, startTime);
+                gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.008);
+                gain.gain.setValueAtTime(peakGain * 0.9, startTime + dur * 0.65);
+                gain.gain.exponentialRampToValueAtTime(0.0008, startTime + dur);
+
+                oscMain.connect(filter);
+                oscSub.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.audioCtx.destination);
+
+                oscMain.start(startTime);
+                oscSub.start(startTime);
+                oscMain.stop(startTime + dur);
+                oscSub.stop(startTime + dur);
+            };
+
+            playBroadcastTone(now, 330 + pitchOffset, 0.075, 0.22);
+            playBroadcastTone(now + 0.08, 523.25 + pitchOffset, 0.145, 0.26);
+        }
+
+        playLightsOutSound() {
+            if (!this.soundEnabled) return;
+            this.initAudio();
+            const now = this.audioCtx.currentTime;
+
+            const osc1 = this.audioCtx.createOscillator();
+            const osc2 = this.audioCtx.createOscillator();
+            const filter = this.audioCtx.createBiquadFilter();
+            const gain = this.audioCtx.createGain();
+
+            osc1.type = 'sawtooth';
+            osc2.type = 'triangle';
+
+            osc1.frequency.setValueAtTime(220, now);
+            osc1.frequency.exponentialRampToValueAtTime(680, now + 0.24);
+
+            osc2.frequency.setValueAtTime(110, now);
+            osc2.frequency.exponentialRampToValueAtTime(340, now + 0.24);
+
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(1400, now);
+
+            gain.gain.setValueAtTime(0.01, now);
+            gain.gain.linearRampToValueAtTime(0.24, now + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+            osc1.connect(filter);
+            osc2.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.audioCtx.destination);
+
+            osc1.start(now);
+            osc2.start(now);
+            osc1.stop(now + 0.28);
+            osc2.stop(now + 0.28);
+        }
+
+        playJumpStartSound() {
+            if (!this.soundEnabled) return;
+            this.playBeep(175, 0.16, 'sawtooth', 0.24);
+            setTimeout(() => this.playBeep(130, 0.24, 'sawtooth', 0.24), 130);
+        }
+
+        // En Baştaki Sade ve Net Klasik F1 Start Sesi
+        playF1LightPulse(lightIndex = 0) {
+            this.playBeep(440, 0.14, 'triangle', 0.22);
+        }
+
+        playLightsOutSound() {
+            this.playBeep(880, 0.22, 'sine', 0.24);
+        }
+        // --- OLAY DİNLEYİCİLERİ (iOS, ANDROID & MASAÜSTÜ SIFIR GECİKME) ---
+        bindEvents() {
+            const bindFastTap = (el, handler) => {
+                let lastTouchTime = 0;
+                el.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    lastTouchTime = Date.now();
+                    this.initAudio();
+                    handler(e);
+                }, { passive: false });
+
+                el.addEventListener('mousedown', (e) => {
+                    if (Date.now() - lastTouchTime < 500) {
+                        return;
+                    }
+                    this.initAudio();
+                    handler(e);
+                });
+            };
+
+            bindFastTap(this.singleArena, () => this.handleSingleTap());
+            bindFastTap(this.padP1, () => this.handle1v1Tap(1));
+            bindFastTap(this.padP2, () => this.handle1v1Tap(2));
+            this.p4Pads.forEach((pad, idx) => {
+                bindFastTap(pad, () => this.handle4pTap(idx));
+            });
+
+            this.start1v1Btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.startSequence();
+            });
+
+            this.start4pBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.startSequence();
+            });
+
+            this.settingsBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.settingsMenu.classList.toggle('open');
+            });
+
+            this.langOptions.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.applyLanguage(btn.dataset.lang);
+                    this.playBeep(680, 0.07);
+                });
+            });
+
+            this.themeOptions.forEach(opt => {
+                opt.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.applyTheme(opt.dataset.theme);
+                    this.settingsMenu.classList.remove('open');
+                    this.playBeep(620, 0.07);
+                });
+            });
+
+            document.addEventListener('click', () => {
+                this.settingsMenu.classList.remove('open');
+            });
+
+            this.modeBtn.addEventListener('click', () => this.toggleMode());
+
+            this.soundBtn.addEventListener('click', () => {
+                this.soundEnabled = !this.soundEnabled;
+                this.soundBtn.classList.toggle('active', this.soundEnabled);
+                this.soundIconOn.style.display = this.soundEnabled ? 'block' : 'none';
+                this.soundIconOff.style.display = this.soundEnabled ? 'none' : 'block';
+                if (this.soundEnabled) this.playBeep(660, 0.08);
+            });
+
+            this.resetStatsBtn.addEventListener('click', () => {
+                this.stats = { best: null, recent: [] };
+                this.saveStats();
+                this.updateStatsUI();
+                this.playBeep(300, 0.1);
+            });
+
+            // Kullanıcı Adı & Leaderboard Olayları
+            this.leaderboardBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.openLeaderboard();
+            });
+
+            this.saveNameBtn.addEventListener('click', () => this.savePlayerName());
+            this.playerNameInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') this.savePlayerName();
+            });
+
+            this.changeNameBtn.addEventListener('click', () => {
+                this.leaderboardModal.classList.remove('open');
+                this.openNameModal();
+            });
+
+            this.closeLbBtn.addEventListener('click', () => {
+                this.leaderboardModal.classList.remove('open');
+            });
+
+            this.leaderboardModal.addEventListener('click', (e) => {
+                if (e.target === this.leaderboardModal) {
+                    this.leaderboardModal.classList.remove('open');
+                }
+            });
+        }
+
+        openNameModal() {
+            this.playerNameInput.value = this.playerName || '';
+            this.nameModal.classList.add('open');
+            setTimeout(() => this.playerNameInput.focus(), 100);
+        }
+
+        savePlayerName() {
+            const val = this.playerNameInput.value.trim().slice(0, 20);
+            if (!val) {
+                this.playerNameInput.focus();
+                return;
+            }
+            this.playerName = val;
+            try {
+                localStorage.setItem('f1_player_name', val);
+            } catch (e) {}
+            this.nameModal.classList.remove('open');
+            this.playBeep(660, 0.08);
+        }
+
+        loadLeaderboard() {
+            try {
+                const raw = localStorage.getItem('f1_leaderboard_v1');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) return parsed;
+                }
+            } catch (e) {}
+            return [];
+        }
+
+        saveLeaderboard() {
+            try {
+                localStorage.setItem('f1_leaderboard_v1', JSON.stringify(this.leaderboard));
+            } catch (e) {}
+        }
+
+        addLeaderboardEntry(sec) {
+            const name = this.playerName || (this.lang === 'en' ? 'Driver' : 'Pilot');
+            const entry = {
+                name,
+                time: Number(sec.toFixed(3)),
+                ts: Date.now()
+            };
+            this.leaderboard.push(entry);
+            this.leaderboard.sort((a, b) => a.time - b.time);
+            if (this.leaderboard.length > 20) {
+                this.leaderboard = this.leaderboard.slice(0, 20);
+            }
+            this.saveLeaderboard();
+            if (window.__f1OnlineLB) {
+                window.__f1OnlineLB.push(entry);
+            }
+        }
+
+        // --- IŞIK KONTROLLERİ ---
+        clearAllTimers() {
+            this.timers.forEach(id => clearTimeout(id));
+            this.timers = [];
+        }
+
+        resetLights() {
+            this.appEl.classList.remove('jump-start-flash');
+            this.pods.forEach(pod => {
+                pod.classList.remove('lit', 'penalty');
+            });
+        }
+
+        resetSingleUI() {
+            const tr = this.t();
+            this.singleArena.className = 'arena-single';
+            this.statusLabel.textContent = tr.gridReady;
+            this.timeDisplay.className = 'time-display';
+            this.timeDisplay.textContent = `0.000 ${tr.unit}`;
+            this.feedbackBadge.textContent = tr.tapWhenOut;
+            this.hideDriverPhoto();
+            this.tapHint.style.visibility = 'visible';
+            this.tapHint.lastChild.textContent = tr.tapToStart;
+        }
+        showDriverPhoto(fileName, initials, fallbackUrl = '') {
+            this.driverImg.style.display = 'block';
+            this.driverFallback.style.display = 'none';
+            this.driverInitials.textContent = initials;
+            this.driverImg.dataset.fallbackUrl = fallbackUrl;
+            this.driverImg.src = fileName;
+            this.driverCard.classList.add('visible');
+        }
+
+        hideDriverPhoto() {
+            this.driverCard.classList.remove('visible');
+            this.driverImg.removeAttribute('src');
+        }
+
+        reset1v1UI() {
+            const tr = this.t();
+            this.p1Result = null;
+            this.p2Result = null;
+            this.padP1.className = 'player-pad p1';
+            this.padP2.className = 'player-pad p2';
+            this.p1TimeEl.textContent = tr.ready;
+            this.p1SubEl.textContent = tr.tapOwnPad;
+            this.p2TimeEl.textContent = tr.ready;
+            this.p2SubEl.textContent = tr.tapOwnPad;
+            this.start1v1Btn.textContent = tr.startRace;
+            this.start1v1Btn.disabled = false;
+            this.start1v1Btn.style.opacity = '1';
+        }
+
+        reset4pUI() {
+            const tr = this.t();
+            this.p4Results = [null, null, null, null];
+            this.p4FinishOrder = 0;
+            const cls = ['p1 p1-4p', 'p2 p2-4p', 'p3', 'p4'];
+            this.p4Pads.forEach((pad, i) => {
+                pad.className = `player-pad ${cls[i]}`;
+                this.p4Times[i].textContent = tr.ready;
+                this.p4Subs[i].textContent = tr.tapOwnPad;
+            });
+            this.start4pBtn.textContent = tr.startRace;
+            this.start4pBtn.disabled = false;
+            this.start4pBtn.style.opacity = '1';
+        }
+
+        // --- START SEKANSINI BAŞLAT ---
+        startSequence() {
+            const tr = this.t();
+            this.initAudio();
+            this.clearAllTimers();
+            this.resetLights();
+            this.state = 'SEQUENCE';
+
+            if (this.gameMode === '1p') {
+                this.singleArena.className = 'arena-single ready-state';
+                this.statusLabel.textContent = tr.watchLights;
+                this.timeDisplay.className = 'time-display';
+                this.timeDisplay.textContent = tr.wait;
+                this.feedbackBadge.textContent = tr.dontJump;
+                this.hideDriverPhoto();
+                this.tapHint.style.visibility = 'hidden';
+            } else if (this.gameMode === '1v1') {
+                this.reset1v1UI();
+                this.p1TimeEl.textContent = tr.waitDots;
+                this.p2TimeEl.textContent = tr.waitDots;
+                this.start1v1Btn.textContent = tr.lightsOn;
+                this.start1v1Btn.disabled = true;
+                this.start1v1Btn.style.opacity = '0.5';
+            } else {
+                this.reset4pUI();
+                this.p4Times.forEach(el => { el.textContent = tr.waitDots; });
+                this.start4pBtn.textContent = tr.lightsOn;
+                this.start4pBtn.disabled = true;
+                this.start4pBtn.style.opacity = '0.5';
+            }
+
+            // 5 Kırmızı Işığı sırayla yak ve gerçekçi "dıı-rıt" sesini çal
+            for (let i = 0; i < 5; i++) {
+                const t = setTimeout(() => {
+                    this.pods[i].classList.add('lit');
+                    this.playF1LightPulse(i);
+
+                    // 5. ışık yandığında rastgele bekleme fazına geç
+                    if (i === 4) {
+                        this.state = 'HOLDING';
+                        // F1 kurallarına uygun 0.2 sn ile 3.0 sn arası rastgele gecikme
+                        const randomDelay = 200 + Math.random() * 2800;
+                        const outTimer = setTimeout(() => {
+                            this.extinguishLights();
+                        }, randomDelay);
+                        this.timers.push(outTimer);
+                    }
+                }, (i + 1) * 1000); // Gerçek FIA start köprüsü ritmi: tam 1.000 saniye aralık
+                this.timers.push(t);
+            }
+        }
+
+        // --- LIGHTS OUT! (IŞIKLAR SÖNDÜ) ---
+        extinguishLights() {
+            const tr = this.t();
+            this.pods.forEach(pod => pod.classList.remove('lit'));
+            this.lightsOutTimestamp = performance.now();
+            this.state = 'GO';
+            this.playLightsOutSound();
+
+            if (this.gameMode === '1p') {
+                this.singleArena.className = 'arena-single go-state';
+                this.statusLabel.textContent = tr.lightsOutGo;
+                this.timeDisplay.textContent = tr.goBtn;
+            } else if (this.gameMode === '1v1') {
+                this.p1TimeEl.textContent = tr.goBtn;
+                this.p2TimeEl.textContent = tr.goBtn;
+                this.start1v1Btn.textContent = tr.battleStarted;
+            } else {
+                this.p4Times.forEach((el, i) => {
+                    if (!this.p4Results[i]) el.textContent = tr.goBtn;
+                });
+                this.start4pBtn.textContent = tr.battleStarted;
+            }
+        }
+
+        // --- TEK KİŞİLİK DOKUNUŞ MANTIĞI ---
+        handleSingleTap() {
+            const tr = this.t();
+            if (this.state === 'IDLE' || this.state === 'RESULT') {
+                this.startSequence();
+                return;
+            }
+
+            // Erken Kalkış (Jump Start)
+            if (this.state === 'SEQUENCE' || this.state === 'HOLDING') {
+                this.clearAllTimers();
+                this.state = 'RESULT';
+                this.playJumpStartSound();
+                this.appEl.classList.add('jump-start-flash');
+                this.pods.forEach(pod => pod.classList.add('penalty'));
+
+                this.singleArena.className = 'arena-single';
+                this.statusLabel.textContent = tr.stewardsDecision;
+                this.timeDisplay.className = 'time-display jump-text';
+                this.timeDisplay.textContent = tr.jumpStart;
+                this.feedbackBadge.textContent = tr.jumpPenalty;
+                this.hideDriverPhoto();
+                this.tapHint.style.visibility = 'visible';
+                this.tapHint.lastChild.textContent = tr.tapToRetry;
+                return;
+            }
+
+            // Geçerli Kalkış Ölçümü
+            if (this.state === 'GO') {
+                const reactionMs = performance.now() - this.lightsOutTimestamp;
+                const reactionSec = reactionMs / 1000;
+                this.state = 'RESULT';
+
+                this.recordScore(reactionSec);
+                const result = this.getPilotResult(reactionSec);
+
+                this.singleArena.className = 'arena-single';
+                this.statusLabel.textContent = tr.reactionTime;
+                this.timeDisplay.className = reactionSec < 0.228 ? 'time-display fast-text' : 'time-display';
+                this.timeDisplay.textContent = `${reactionSec.toFixed(3)} ${tr.unit}`;
+                this.feedbackBadge.textContent = result.text;
+                this.showDriverPhoto(result.image, result.initials, result.fallbackUrl);
+                this.tapHint.style.visibility = 'visible';
+                this.tapHint.lastChild.textContent = tr.tapNewStart;
+            }
+        }
+
+        // --- 2 KİŞİLİK (1v1) DOKUNUŞ MANTIĞI ---
+        handle1v1Tap(playerNum) {
+            const tr = this.t();
+            if (this.state === 'IDLE' || this.state === 'RESULT') return;
+
+            const isP1 = playerNum === 1;
+            if (isP1 && this.p1Result !== null) return;
+            if (!isP1 && this.p2Result !== null) return;
+
+            const pad = isP1 ? this.padP1 : this.padP2;
+            const timeEl = isP1 ? this.p1TimeEl : this.p2TimeEl;
+            const subEl = isP1 ? this.p1SubEl : this.p2SubEl;
+
+            // Erken Kalkış Durumu
+            if (this.state === 'SEQUENCE' || this.state === 'HOLDING') {
+                this.clearAllTimers();
+                this.state = 'RESULT';
+                this.playJumpStartSound();
+                this.pods.forEach(pod => pod.classList.add('penalty'));
+
+                pad.classList.add('loser-jump');
+                timeEl.textContent = tr.jumpStart;
+                subEl.textContent = tr.youJumpedLost;
+
+                const otherPad = isP1 ? this.padP2 : this.padP1;
+                const otherTime = isP1 ? this.p2TimeEl : this.p1TimeEl;
+                const otherSub = isP1 ? this.p2SubEl : this.p1SubEl;
+                otherPad.classList.add('winner');
+                otherTime.textContent = tr.won;
+                otherSub.textContent = tr.opponentJumped;
+
+                this.start1v1Btn.textContent = tr.rematch;
+                this.start1v1Btn.disabled = false;
+                this.start1v1Btn.style.opacity = '1';
+                return;
+            }
+
+            // Işıklar Söndükten Sonra Kalkış
+            if (this.state === 'GO') {
+                const sec = (performance.now() - this.lightsOutTimestamp) / 1000;
+                const res = { time: sec, jump: false };
+
+                if (isP1) this.p1Result = res;
+                else this.p2Result = res;
+
+                timeEl.textContent = `${sec.toFixed(3)} ${tr.unit}`;
+                subEl.textContent = this.getPilotResult(sec).text;
+
+                // İlk basan kazanır! İki oyuncu da bastıysa sonucu kesinleştir
+                if (this.p1Result && this.p2Result) {
+                    this.state = 'RESULT';
+                    if (this.p1Result.time < this.p2Result.time) {
+                        this.padP1.classList.add('winner');
+                        this.p1SubEl.textContent = tr.wonBy((this.p2Result.time - this.p1Result.time).toFixed(3));
+                    } else {
+                        this.padP2.classList.add('winner');
+                        this.p2SubEl.textContent = tr.wonBy((this.p1Result.time - this.p2Result.time).toFixed(3));
+                    }
+                    this.start1v1Btn.textContent = tr.rematch;
+                    this.start1v1Btn.disabled = false;
+                    this.start1v1Btn.style.opacity = '1';
+                }
+            }
+        }
+
+        // --- 4 KİŞİLİK (4P) DOKUNUŞ MANTIĞI ---
+        handle4pTap(idx) {
+            const tr = this.t();
+            if (this.state === 'IDLE' || this.state === 'RESULT') return;
+            if (this.p4Results[idx] !== null) return;
+
+            const pad = this.p4Pads[idx];
+            const timeEl = this.p4Times[idx];
+            const subEl = this.p4Subs[idx];
+
+            if (this.state === 'SEQUENCE' || this.state === 'HOLDING') {
+                this.p4Results[idx] = { time: Infinity, jump: true };
+                this.playJumpStartSound();
+                pad.classList.add('loser-jump');
+                timeEl.textContent = tr.jumpStart;
+                subEl.textContent = tr.eliminatedJump;
+
+                if (this.p4Results.every(r => r !== null)) {
+                    this.clearAllTimers();
+                    this.state = 'RESULT';
+                    this.start4pBtn.textContent = tr.rematch;
+                    this.start4pBtn.disabled = false;
+                    this.start4pBtn.style.opacity = '1';
+                }
+                return;
+            }
+
+            if (this.state === 'GO') {
+                const sec = (performance.now() - this.lightsOutTimestamp) / 1000;
+                this.p4FinishOrder += 1;
+                this.p4Results[idx] = { time: sec, jump: false, rank: this.p4FinishOrder };
+
+                timeEl.textContent = `${sec.toFixed(3)} ${tr.unit}`;
+                if (this.p4FinishOrder === 1) {
+                    pad.classList.add('winner');
+                    subEl.textContent = `🏆 ${tr.won}`;
+                } else {
+                    subEl.textContent = tr.rankLabel(this.p4FinishOrder);
+                }
+
+                if (this.p4Results.every(r => r !== null)) {
+                    this.state = 'RESULT';
+                    this.start4pBtn.textContent = tr.rematch;
+                    this.start4pBtn.disabled = false;
+                    this.start4pBtn.style.opacity = '1';
+                }
+            }
+        }
+
+        // --- F1 PİLOTU REFLEKS KARŞILAŞTIRMASI ---
+        getPilotResult(sec) {
+            const p = this.t().pilots;
+            if (sec < 0.228) {
+                return {
+                    text: p.alonso,
+                    image: "alonso.jpg",
+                    fallbackUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/Fernando_Alonso_2016.jpg/240px-Fernando_Alonso_2016.jpg",
+                    initials: "ALO"
+                };
+            }
+            if (sec < 0.250) {
+                return {
+                    text: p.verstappen,
+                    image: "verstappen.jpg",
+                    fallbackUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Max_Verstappen_2017_Malaysia_3.jpg/240px-Max_Verstappen_2017_Malaysia_3.jpg",
+                    initials: "VER"
+                };
+            }
+            if (sec < 0.270) {
+                return {
+                    text: p.leclerc,
+                    image: "leclerc.jpg",
+                    fallbackUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Charles-Leclerc.jpg/240px-Charles-Leclerc.jpg",
+                    initials: "LEC"
+                };
+            }
+            if (sec < 0.305) {
+                return {
+                    text: p.hamilton,
+                    image: "hamilton.jpg",
+                    fallbackUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Lewis_Hamilton_2016_Malaysia_2.jpg/240px-Lewis_Hamilton_2016_Malaysia_2.jpg",
+                    initials: "HAM"
+                };
+            }
+            if (sec < 0.360) {
+                return {
+                    text: p.piastri,
+                    image: "piastri.jpg",
+                    fallbackUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Oscar_Piastri_2023.jpg/240px-Oscar_Piastri_2023.jpg",
+                    initials: "PIA"
+                };
+            }
+            return {
+                text: p.stroll,
+                image: "stroll.jpg",
+                fallbackUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Lance_Stroll_2017_Malaysia_2.jpg/240px-Lance_Stroll_2017_Malaysia_2.jpg",
+                initials: "STR"
+            };
+        }
+
+        // --- LOCALSTORAGE İSTATİSTİK YÖNETİMİ ---
+        loadStats() {
+            try {
+                const raw = localStorage.getItem('f1_reflex_stats_v1');
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            return { best: null, recent: [] };
+        }
+
+        saveStats() {
+            try {
+                localStorage.setItem('f1_reflex_stats_v1', JSON.stringify(this.stats));
+            } catch (e) {}
+        }
+
+        recordScore(sec) {
+            if (this.stats.best === null || sec < this.stats.best) {
+                this.stats.best = sec;
+            }
+            this.stats.recent.push(sec);
+            if (this.stats.recent.length > 5) {
+                this.stats.recent.shift();
+            }
+            this.saveStats();
+            this.updateStatsUI();
+            this.addLeaderboardEntry(sec);
+        }
+
+        updateStatsUI() {
+            const unit = this.t().unit;
+            if (this.stats.best !== null) {
+                this.bestTimeVal.textContent = `${this.stats.best.toFixed(3)} ${unit}`;
+            } else {
+                this.bestTimeVal.textContent = `--.--- ${unit}`;
+            }
+
+            if (this.stats.recent.length > 0) {
+                const sum = this.stats.recent.reduce((a, b) => a + b, 0);
+                const avg = sum / this.stats.recent.length;
+                this.avgTimeVal.textContent = `${avg.toFixed(3)} ${unit}`;
+            } else {
+                this.avgTimeVal.textContent = `--.--- ${unit}`;
+            }
+        }
+    }
+
+    // Sayfa yüklendiğinde oyunu başlat
+    window.addEventListener('DOMContentLoaded', () => {
+        new F1ReflexGame();
+    });
+</script>
+</body>
+</html>
